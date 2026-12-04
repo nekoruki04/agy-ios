@@ -63,7 +63,8 @@ rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 CHROOT
 
 echo "==> smoke test: no Google binaries, launcher present, glibc new enough for agy"
-if find "$ROOT" -xdev \( -name agy -o -name 'antigravity*' -o -name 'agy_cli*' \) -type f | grep .; then
+# (Python's stdlib ships an "antigravity.py" easter egg; only look for executables / CLI archives.)
+if find "$ROOT" -xdev -type f \( -name agy -o -name 'agy_cli*' -o \( -name 'antigravity*' ! -name '*.py' ! -name '*.pyc' \) \) | grep .; then
   echo "unexpected Google binary in rootfs" >&2; exit 1
 fi
 chroot "$ROOT" /bin/bash -n /usr/local/bin/agy-ios-start
