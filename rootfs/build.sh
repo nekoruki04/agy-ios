@@ -48,7 +48,7 @@ fi
 NODE_TARBALL=$(curl -fsSL "https://nodejs.org/dist/$NODE_LINE/" | grep -o 'node-v[0-9.]*-linux-arm64.tar.xz' | head -1)
 echo "==> $NODE_TARBALL"
 curl -fL --retry 3 "https://nodejs.org/dist/$NODE_LINE/$NODE_TARBALL" -o "$WORK/node.tar.xz"
-tar -xJf "$WORK/node.tar.xz" -C "$ROOT/usr/local" --strip-components=1 \
+tar -xJf "$WORK/node.tar.xz" -C "$ROOT/usr/local" --strip-components=1 --no-same-owner \
   --exclude='*/CHANGELOG.md' --exclude='*/README.md' --exclude='*/LICENSE' --exclude='*/include'
 
 install -m 0755 "$HERE/dsh-ios-start" "$ROOT/usr/local/bin/dsh-ios-start"
