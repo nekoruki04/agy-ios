@@ -193,6 +193,16 @@ final class AppModel: ObservableObject {
             }
         )
         workspaceStatus = status
+        // Scratch only (not the rest of ~/.gemini). Independent of the workspace mount.
+        _ = await WorkspaceFiles.attachScratch(
+            to: booted,
+            log: { [weak self] text in Task { @MainActor in self?.appendLog(text) } },
+            progress: { [weak self] status in
+                Task { @MainActor in
+                    if status == .migrating { self?.phase = .preparingFiles }
+                }
+            }
+        )
     }
 
     private func runtimeHalted(_ reason: LinuxRuntime.HaltReason) {

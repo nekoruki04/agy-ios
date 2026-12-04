@@ -371,7 +371,7 @@ struct SettingsScreen: View {
     private var filesStatusText: String {
         switch model.workspaceStatus {
         case .shared:
-            L10n.text("The Linux workspace (/root/workspace) is shared with the Files app: On My iPhone › Antigravity › workspace. You can view, copy, and edit files there. Files stay when you reinstall the Linux image.")
+            L10n.text("The Linux workspace (/root/workspace) is shared with the Files app: On My iPhone › Antigravity › workspace. Agent scratch files (for example a generated .ipa) appear under scratch, and files you download from the hub are saved to Downloads and offered in the share sheet (Save to Files, AirDrop, Open in…). These folders stay when you reinstall the Linux image.")
         case .pending, .migrating:
             L10n.text("The workspace folder is being prepared.")
         case let .unavailable(reason):

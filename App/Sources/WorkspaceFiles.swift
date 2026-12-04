@@ -3,13 +3,17 @@ import SwiptermKit
 import UIKit
 import UniformTypeIdentifiers
 
-/// Shares the Linux workspace (`/root/workspace` in the VM) with the iOS Files app.
+/// Shares the Linux workspace and the agent's scratch folder with the iOS Files app.
 ///
-/// The folder lives on the host at `Documents/workspace` and is mounted into the guest with
-/// SwiptermKit's virtio-fs (`LinuxRuntime.mount`). Because the app declares
-/// `UIFileSharingEnabled` and `LSSupportsOpeningDocumentsInPlace`, Files shows it under
-/// "On My iPhone → Antigravity → workspace" and everything there can be viewed, opened,
-/// copied in/out and edited in place.
+/// Host folders, mounted into the guest with SwiptermKit virtio-fs (`LinuxRuntime.mount`,
+/// up to 4 slots):
+/// - `Documents/workspace` → `/root/workspace` (agy's working / default project directory)
+/// - `Documents/scratch` → `/root/.gemini/antigravity/scratch` (agent artifacts such as a
+///   generated `.ipa`). Nothing else under `~/.gemini` is mounted or read (no tokens or
+///   credentials). If agy also writes to `.../brain/scratch`, that path is a symlink in.
+/// - `Documents/Downloads` is created on the host only (hub downloads via the share sheet).
+///
+/// Files shows these under "On My iPhone → Antigravity → …".
 ///
 /// Portable: this file only depends on SwiptermKit (`LinuxRuntime`, `LinuxProcess`) and UIKit.
 enum WorkspaceFiles {
@@ -30,13 +34,28 @@ enum WorkspaceFiles {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     }
 
-    /// Host side of the share, visible in Files.
+    /// Host side of the workspace share, visible in Files.
     static var hostURL: URL {
         documents.appendingPathComponent("workspace", isDirectory: true)
     }
 
+    /// Agent scratch / artifacts (not credentials). Visible in Files as "scratch".
+    static var scratchHostURL: URL {
+        documents.appendingPathComponent("scratch", isDirectory: true)
+    }
+
+    /// Canonical guest path for agy scratch (`--app_data_dir=antigravity` under ~/.gemini).
+    static let scratchGuestPath = "/root/.gemini/antigravity/scratch"
+    /// Alternate location some hub docs refer to (`<appDataDir>/brain/scratch`).
+    static let scratchBrainGuestPath = "/root/.gemini/antigravity/brain/scratch"
+    private static let scratchLegacyPath = "/root/.gemini/antigravity/.scratch-ext4-src"
+    private static let scratchBackupPath = "/root/.gemini/antigravity/.scratch-ext4-backup"
+    private static let scratchMigratedKey = "scratchFilesMigratedV1"
+
     static func prepareHostDirectory() throws {
         try FileManager.default.createDirectory(at: hostURL, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: scratchHostURL, withIntermediateDirectories: true)
+        try WebDownloads.prepareDownloadsDirectory()
     }
 
     // MARK: Guest wiring
@@ -111,6 +130,93 @@ enum WorkspaceFiles {
                 log("[agy-ios] Files: migration did not finish; will retry next launch.\n")
             }
         }
+        return .shared
+    }
+
+    /// Mounts `Documents/scratch` at the agy scratch directory. Never reads or mounts
+    /// the rest of `~/.gemini` (settings, tokens, credentials stay in the ext4 image).
+    @discardableResult
+    static func attachScratch(
+        to runtime: LinuxRuntime,
+        log: @escaping @Sendable (String) -> Void,
+        progress: @escaping @Sendable (Status) -> Void
+    ) async -> Status {
+        do {
+            try FileManager.default.createDirectory(at: scratchHostURL, withIntermediateDirectories: true)
+            try WebDownloads.prepareDownloadsDirectory()
+        } catch {
+            log("[agy-ios] Files: cannot create scratch share: \(error.localizedDescription)\n")
+            return .unavailable(error.localizedDescription)
+        }
+
+        let migrated = UserDefaults.standard.bool(forKey: scratchMigratedKey)
+        if !migrated {
+            progress(.migrating)
+        }
+
+        // Collect any already-written scratch (top-level or brain/scratch) out of the way,
+        // then mkdir the mount point. Do not walk or copy anything else under ~/.gemini.
+        let prepare = """
+        mkdir -p /root/.gemini/antigravity /root/.gemini/antigravity/brain
+        if [ "\(migrated ? "1" : "0")" = "0" ] && [ ! -e \(scratchLegacyPath) ]; then
+          if [ -d \(scratchGuestPath) ] && [ ! -L \(scratchGuestPath) ] && [ -n "$(ls -A \(scratchGuestPath) 2>/dev/null)" ]; then
+            mv \(scratchGuestPath) \(scratchLegacyPath)
+          elif [ -d \(scratchBrainGuestPath) ] && [ ! -L \(scratchBrainGuestPath) ] && [ -n "$(ls -A \(scratchBrainGuestPath) 2>/dev/null)" ]; then
+            mv \(scratchBrainGuestPath) \(scratchLegacyPath)
+          fi
+        fi
+        mkdir -p \(scratchGuestPath)
+        """
+        _ = await runGuest(runtime, prepare)
+
+        do {
+            try await runtime.mount(scratchHostURL, at: scratchGuestPath, readOnly: false)
+        } catch {
+            let reason = (error as? LinuxError) == .ENODEV
+                ? "this Linux kernel has no virtio-fs"
+                : error.localizedDescription
+            log("[agy-ios] Files: scratch folder unavailable (\(reason)).\n")
+            _ = await runGuest(runtime, """
+            if [ -d \(scratchLegacyPath) ]; then
+              rmdir \(scratchGuestPath) 2>/dev/null || true
+              [ -e \(scratchGuestPath) ] || mv \(scratchLegacyPath) \(scratchGuestPath)
+            fi
+            """)
+            return .unavailable(reason)
+        }
+        log("[agy-ios] Files: scratch shared at \(scratchGuestPath) (virtio-fs).\n")
+
+        if !migrated {
+            let copy = """
+            if [ -d \(scratchLegacyPath) ]; then
+              cp -ruP --preserve=mode,timestamps \(scratchLegacyPath)/. \(scratchGuestPath)/ || exit 1
+              rm -rf \(scratchBackupPath)
+              mv \(scratchLegacyPath) \(scratchBackupPath)
+            fi
+            exit 0
+            """
+            if case .exited(0) = await runGuest(runtime, copy) {
+                UserDefaults.standard.set(true, forKey: scratchMigratedKey)
+                log("[agy-ios] Files: existing scratch migrated (backup at \(scratchBackupPath)).\n")
+            } else {
+                log("[agy-ios] Files: scratch migration did not finish; will retry next launch.\n")
+            }
+        }
+
+        // If agy writes under brain/scratch, fold it into the share and replace with a symlink.
+        // Never read or change other files under brain/ or ~/.gemini.
+        _ = await runGuest(runtime, """
+        mkdir -p /root/.gemini/antigravity/brain
+        if [ -d \(scratchBrainGuestPath) ] && [ ! -L \(scratchBrainGuestPath) ]; then
+          if [ -n "$(ls -A \(scratchBrainGuestPath) 2>/dev/null)" ]; then
+            cp -ruP --preserve=mode,timestamps \(scratchBrainGuestPath)/. \(scratchGuestPath)/ || exit 0
+            mv \(scratchBrainGuestPath) \(scratchBrainGuestPath).migrated
+          else
+            rmdir \(scratchBrainGuestPath) 2>/dev/null || true
+          fi
+        fi
+        ln -sfn \(scratchGuestPath) \(scratchBrainGuestPath)
+        """)
         return .shared
     }
 

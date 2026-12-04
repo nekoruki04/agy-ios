@@ -50,6 +50,7 @@ final class WebAppController: UIViewController, WKNavigationDelegate, WKUIDelega
     private static let maxAttempts = 120
 
     private let zoomLock = ZoomLockDelegate()
+    let downloads = WebDownloadSession()
     private var webView: WKWebView!
     private var errorView: ErrorOverlay?
     private var isDark = false
@@ -91,6 +92,8 @@ final class WebAppController: UIViewController, WKNavigationDelegate, WKUIDelega
             webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
         ])
         WebViewChrome.configure(webView, zoomLock: zoomLock)
+        downloads.presenter = self
+        downloads.sourceView = webView
         installMenuGestures(on: webView)
         installMenuGestures(on: view)
         NotificationCenter.default.addObserver(
@@ -211,9 +214,15 @@ final class WebAppController: UIViewController, WKNavigationDelegate, WKUIDelega
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
+        if navigationAction.shouldPerformDownload {
+            return .download
+        }
         guard let url = navigationAction.request.url else { return .allow }
         let scheme = url.scheme?.lowercased() ?? ""
-        if scheme == "about" || scheme == "blob" || scheme == "data" || scheme == "javascript" {
+        if scheme == "blob" || scheme == "data" {
+            return .download
+        }
+        if scheme == "about" || scheme == "javascript" {
             return .allow
         }
         if scheme == "http" || scheme == "https" {
@@ -236,6 +245,27 @@ final class WebAppController: UIViewController, WKNavigationDelegate, WKUIDelega
         }
         await UIApplication.shared.open(url)
         return .cancel
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse) async -> WKNavigationResponsePolicy {
+        if !navigationResponse.canShowMIMEType {
+            return .download
+        }
+        if let http = navigationResponse.response as? HTTPURLResponse {
+            let disposition = (http.value(forHTTPHeaderField: "Content-Disposition") ?? "").lowercased()
+            if disposition.contains("attachment") {
+                return .download
+            }
+        }
+        return .allow
+    }
+
+    func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
+        downloads.take(download)
+    }
+
+    func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) {
+        downloads.take(download)
     }
 
     /// Sign-in opens `about:blank` in a new window, then navigates that window to
@@ -432,6 +462,10 @@ extension WebAppController {
             let dark = body["dark"] as? Bool ?? isDark
             let color = Self.parseCSSColor(body["background"] as? String)
             applyTheme(dark: dark, background: color)
+            return
+        }
+        if type == "download" || type == "downloadStart" || type == "downloadChunk" || type == "downloadEnd" {
+            downloads.handleMessage(body)
         }
     }
 }
@@ -481,6 +515,7 @@ final class WebPopupController: UIViewController, WKNavigationDelegate, WKUIDele
     var onSignIn: (URL) -> Void = { _ in }
     private let zoomLock = ZoomLockDelegate()
     private let isDark: Bool
+    let downloads = WebDownloadSession()
 
     init(configuration: WKWebViewConfiguration, localeBootstrap: (languages: [String], preference: String?), isDark: Bool) {
         self.isDark = isDark
@@ -510,6 +545,8 @@ final class WebPopupController: UIViewController, WKNavigationDelegate, WKUIDele
         )
         webView.navigationDelegate = self
         webView.uiDelegate = self
+        downloads.presenter = self
+        downloads.sourceView = webView
         webView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(webView)
         NSLayoutConstraint.activate([
@@ -537,18 +574,41 @@ final class WebPopupController: UIViewController, WKNavigationDelegate, WKUIDele
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
+        if navigationAction.shouldPerformDownload {
+            return .download
+        }
         guard let url = navigationAction.request.url else { return .allow }
         let scheme = url.scheme?.lowercased() ?? ""
+        if scheme == "blob" || scheme == "data" {
+            return .download
+        }
         if (scheme == "http" || scheme == "https"), AuthHandoff.isSignInURL(url) {
             onSignIn(url)
             close()
             return .cancel
         }
-        if scheme == "http" || scheme == "https" || scheme == "about" || scheme == "blob" || scheme == "data" {
+        if scheme == "http" || scheme == "https" || scheme == "about" {
             return .allow
         }
         await UIApplication.shared.open(url)
         return .cancel
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse) async -> WKNavigationResponsePolicy {
+        if !navigationResponse.canShowMIMEType { return .download }
+        if let http = navigationResponse.response as? HTTPURLResponse {
+            let disposition = (http.value(forHTTPHeaderField: "Content-Disposition") ?? "").lowercased()
+            if disposition.contains("attachment") { return .download }
+        }
+        return .allow
+    }
+
+    func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
+        downloads.take(download)
+    }
+
+    func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) {
+        downloads.take(download)
     }
 
     func webView(

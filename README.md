@@ -102,11 +102,22 @@ The hub is pinned edge-to-edge (`viewport-fit=cover`). The hub frontend already 
 
 ## Files / Tệp
 
-After the VM is ready, AGY shares `/root/workspace` with the Files app (same design as DSH:
-SwiptermKit virtio-fs → `Documents/workspace`). Open it from the menu (**Open in Files** /
-**Mở trong Tệp**) or Settings. **Import files…** / **Nhập tệp…** copies picked files and folders
-into the workspace. On first launch after an upgrade, any workspace that already lived in the
-Linux image is copied into the share (a backup stays at `/root/.workspace-ext4-backup`).
+After the VM is ready, AGY shares two guest folders with the Files app (SwiptermKit virtio-fs):
+
+- **On My iPhone → Antigravity → workspace** ← `/root/workspace` (agy's working directory)
+- **On My iPhone → Antigravity → scratch** ← `/root/.gemini/antigravity/scratch` (agent artifacts
+  such as a generated `.ipa`). Only this scratch folder is shared — nothing else under `~/.gemini`
+  (no tokens or credentials).
+
+Open the workspace from the menu (**Open in Files** / **Mở trong Tệp**) or Settings.
+**Import files…** / **Nhập tệp…** copies picked files and folders into the workspace.
+On first launch after an upgrade, any workspace or scratch that already lived in the Linux image
+is copied into the share (backups stay under `/root/.workspace-ext4-backup` and
+`/root/.gemini/antigravity/.scratch-ext4-backup`).
+
+**Download File** in the hub (and other downloads) saves a copy to
+**On My iPhone → Antigravity → Downloads** and opens the iOS share sheet (Save to Files, AirDrop,
+Open in…).
 
 Jailbreak packages still run agy inside the Linux VM (agy is a Linux glibc binary, so there is
 no native-on-iOS mode).

@@ -271,13 +271,92 @@ enum WebViewChrome {
           }
           window.__agyDebug = dbgSet;
 
+          // Hub "Download File" uses window.downloadBlobOverride when set (else <a download> + blob:,
+          // which WKWebView ignores). Also intercept leftover download / blob / data clicks.
+          function postChrome(payload) {
+            try {
+              if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.dshChrome) {
+                window.webkit.messageHandlers.dshChrome.postMessage(payload);
+              }
+            } catch (e) {}
+          }
+          function blobToDataURL(blob) {
+            return new Promise(function (resolve, reject) {
+              var reader = new FileReader();
+              reader.onloadend = function () {
+                typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('FileReader'));
+              };
+              reader.onerror = function () { reject(reader.error || new Error('FileReader')); };
+              reader.readAsDataURL(blob);
+            });
+          }
+          function sendBlobToNative(blob, filename) {
+            var id = 'd' + Date.now() + '-' + Math.random().toString(16).slice(2);
+            var mime = (blob && blob.type) || 'application/octet-stream';
+            var total = (blob && blob.size) || 0;
+            var chunk = 256 * 1024;
+            postChrome({ type: 'downloadStart', id: id, filename: String(filename || 'download'), mime: mime, size: total });
+            var offset = 0;
+            function next() {
+              if (offset >= total) {
+                postChrome({ type: 'downloadEnd', id: id });
+                return Promise.resolve();
+              }
+              var slice = blob.slice(offset, offset + chunk);
+              offset += chunk;
+              return blobToDataURL(slice).then(function (dataUrl) {
+                var b64 = String(dataUrl).split(',')[1] || '';
+                postChrome({ type: 'downloadChunk', id: id, data: b64 });
+                return next();
+              });
+            }
+            if (total === 0) {
+              postChrome({ type: 'downloadEnd', id: id });
+              return Promise.resolve();
+            }
+            return next();
+          }
+          window.downloadBlobOverride = function (blob, filename) {
+            return sendBlobToNative(blob, filename);
+          };
+          function interceptDownloadClick(event) {
+            var node = event.target;
+            var a = null;
+            while (node && node !== document) {
+              if (node.tagName && node.tagName.toLowerCase() === 'a') { a = node; break; }
+              node = node.parentNode;
+            }
+            if (!a) return;
+            var href = a.getAttribute('href') || a.href || '';
+            var hasDownload = a.hasAttribute('download');
+            var isBlob = href.indexOf('blob:') === 0 || href.indexOf('data:') === 0;
+            if (!hasDownload && !isBlob) return;
+            event.preventDefault();
+            event.stopPropagation();
+            var name = a.getAttribute('download') || '';
+            if (href.indexOf('data:') === 0) {
+              postChrome({ type: 'download', filename: name || 'download', data: href });
+              return;
+            }
+            fetch(href).then(function (res) { return res.blob(); }).then(function (blob) {
+              return sendBlobToNative(blob, name || 'download');
+            }).catch(function () {});
+          }
+          function installDownloadHook() {
+            if (window.__agyDownloadHook) return;
+            window.__agyDownloadHook = true;
+            document.addEventListener('click', interceptDownloadClick, true);
+          }
+
           ensureViewport();
           ensureStyle();
           installZoomBlock();
+          installDownloadHook();
 
           document.addEventListener('DOMContentLoaded', function () {
             ensureViewport();
             ensureStyle();
+            installDownloadHook();
             reportTheme();
             if (dbg.on) dbgSet(true);
           });

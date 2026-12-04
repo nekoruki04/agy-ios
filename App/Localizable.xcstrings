@@ -965,17 +965,6 @@
       },
       "comment": ""
     },
-    "The Linux workspace (/root/workspace) is shared with the Files app: On My iPhone › Antigravity › workspace. You can view, copy, and edit files there. Files stay when you reinstall the Linux image.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Thư mục làm việc Linux (/root/workspace) được chia sẻ với ứng dụng Tệp: Trên iPhone › Antigravity › workspace. Bạn có thể xem, sao chép và chỉnh sửa tệp ở đó. Tệp vẫn còn khi bạn cài lại ảnh Linux."
-          }
-        }
-      },
-      "comment": ""
-    },
     "The workspace folder is being prepared.": {
       "localizations": {
         "vi": {
@@ -1026,6 +1015,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đĩa Linux sẽ bị xóa. Thư mục làm việc trong ứng dụng Tệp (Trên iPhone › Antigravity › workspace) được giữ lại."
+          }
+        }
+      },
+      "comment": ""
+    },
+    "The Linux workspace (/root/workspace) is shared with the Files app: On My iPhone › Antigravity › workspace. Agent scratch files (for example a generated .ipa) appear under scratch, and files you download from the hub are saved to Downloads and offered in the share sheet (Save to Files, AirDrop, Open in…). These folders stay when you reinstall the Linux image.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thư mục làm việc Linux (/root/workspace) được chia sẻ với ứng dụng Tệp: Trên iPhone › Antigravity › workspace. Tệp scratch của agent (ví dụ file .ipa vừa tạo) nằm trong scratch; tệp bạn tải từ hub được lưu vào Downloads và hiện bảng chia sẻ (Lưu vào Tệp, AirDrop, Mở trong…). Các thư mục này vẫn còn khi bạn cài lại ảnh Linux."
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Couldn’t save the download.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không lưu được tệp tải về."
           }
         }
       },
