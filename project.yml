@@ -1,4 +1,4 @@
-name: DSH
+name: AGY
 options:
   developmentLanguage: en
   bundleIdPrefix: io.github.nekoruki04
@@ -10,7 +10,7 @@ packages:
     url: https://github.com/swipt-automation/SwiptermKit
     exactVersion: 0.2.2026120303
 targets:
-  DSH:
+  AGY:
     type: application
     platform: iOS
     sources:
@@ -22,8 +22,8 @@ targets:
         buildPhase: resources
     settings:
       base:
-        PRODUCT_NAME: DSH
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.nekoruki04.dsh
+        PRODUCT_NAME: AGY
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.nekoruki04.agy
         INFOPLIST_FILE: App/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_ENTITLEMENTS: App/Entitlements/App.entitlements

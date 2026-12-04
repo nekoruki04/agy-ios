@@ -2,12 +2,15 @@ import SwiftUI
 import UIKit
 import WebKit
 
-/// Hosts the unmodified dsh web UI served by `dsh web` in the Linux VM.
+/// Hosts the unmodified Antigravity hub UI served by `agy --hub` in the Linux VM.
+/// Google sign-in pages never load here: they are handed to `AuthHandoff`
+/// (ASWebAuthenticationSession), because Google blocks OAuth in embedded web views.
 /// The web view is pinned to the screen edges (not the safe area); safe-area
 /// padding and keyboard sizing are applied inside the page.
 struct WebAppView: UIViewControllerRepresentable {
     let url: URL
     var onAppMenu: () -> Void
+    var onSignIn: (URL) -> Void = { _ in }
     var localeBootstrap: (languages: [String], preference: String?)
 
     func makeCoordinator() -> WebAppController {
@@ -17,6 +20,7 @@ struct WebAppView: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> WebAppController {
         let controller = context.coordinator
         controller.onAppMenu = onAppMenu
+        controller.onSignIn = onSignIn
         controller.localeBootstrap = localeBootstrap
         controller.load(url)
         return controller
@@ -24,6 +28,7 @@ struct WebAppView: UIViewControllerRepresentable {
 
     func updateUIViewController(_ controller: WebAppController, context: Context) {
         controller.onAppMenu = onAppMenu
+        controller.onSignIn = onSignIn
         let localeChanged = controller.localeBootstrap.languages != localeBootstrap.languages
             || controller.localeBootstrap.preference != localeBootstrap.preference
         controller.localeBootstrap = localeBootstrap
@@ -37,6 +42,7 @@ struct WebAppView: UIViewControllerRepresentable {
 
 final class WebAppController: UIViewController, WKNavigationDelegate, WKUIDelegate, UIGestureRecognizerDelegate {
     var onAppMenu: () -> Void = {}
+    var onSignIn: (URL) -> Void = { _ in }
     var localeBootstrap: (languages: [String], preference: String?) = (AppLanguage.preferredLanguageTags, nil)
     private(set) var requestedURL: URL?
     private var attempts = 0
@@ -190,7 +196,11 @@ final class WebAppController: UIViewController, WKNavigationDelegate, WKUIDelega
         }
         if scheme == "http" || scheme == "https" {
             if Self.isLoopback(url) { return .allow }
-            // Keep the main app on the local dsh UI. External documents open in a popup
+            if AuthHandoff.isSignInURL(url) {
+                onSignIn(url)
+                return .cancel
+            }
+            // Keep the main app on the local hub UI. External documents open in a popup
             // (createWebViewWith) or, for a same-window link, in a hosted popup instead
             // of wiping this page (the previous "black screen" after Sign in).
             if navigationAction.targetFrame?.isMainFrame ?? true, webView === self.webView {
@@ -207,7 +217,7 @@ final class WebAppController: UIViewController, WKNavigationDelegate, WKUIDelega
     }
 
     /// Sign-in opens `about:blank` in a new window, then navigates that window to
-    /// `https://platform.deepseek.com/dsh/authorize`. We must return a real WKWebView
+    /// the real target URL. We must return a real WKWebView
     /// so `location.replace` works — loading `about:blank` in the main view was the black screen.
     func webView(
         _ webView: WKWebView,
@@ -215,7 +225,11 @@ final class WebAppController: UIViewController, WKNavigationDelegate, WKUIDelega
         for navigationAction: WKNavigationAction,
         windowFeatures: WKWindowFeatures
     ) -> WKWebView? {
-        presentPopup(configuration: configuration, loading: navigationAction.request)
+        if let url = navigationAction.request.url, AuthHandoff.isSignInURL(url) {
+            onSignIn(url)
+            return nil
+        }
+        return presentPopup(configuration: configuration, loading: navigationAction.request)
     }
 
     func webViewDidClose(_ webView: WKWebView) {
@@ -247,6 +261,7 @@ final class WebAppController: UIViewController, WKNavigationDelegate, WKUIDelega
         popup.onClose = { [weak popup] in
             popup?.dismiss(animated: true)
         }
+        popup.onSignIn = onSignIn
         let navigation = UINavigationController(rootViewController: popup)
         navigation.modalPresentationStyle = .pageSheet
         if let sheet = navigation.sheetPresentationController {
@@ -437,10 +452,11 @@ extension WebAppController {
     }
 }
 
-/// Child window for `window.open` (DeepSeek account sign-in opens about:blank, then replaces it).
+/// Child window for `window.open` (docs, external links). Google sign-in is diverted to `AuthHandoff`.
 final class WebPopupController: UIViewController, WKNavigationDelegate, WKUIDelegate {
     let webView: WKWebView
     var onClose: () -> Void = {}
+    var onSignIn: (URL) -> Void = { _ in }
     private let zoomLock = ZoomLockDelegate()
     private let isDark: Bool
 
@@ -463,7 +479,7 @@ final class WebPopupController: UIViewController, WKNavigationDelegate, WKUIDele
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = WebViewChrome.canvasColor(dark: isDark)
-        title = L10n.text("Sign in")
+        title = L10n.text("Web page")
         navigationItem.leftBarButtonItem = UIBarButtonItem(
             title: L10n.text("Close"),
             style: .done,
@@ -501,6 +517,11 @@ final class WebPopupController: UIViewController, WKNavigationDelegate, WKUIDele
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
         guard let url = navigationAction.request.url else { return .allow }
         let scheme = url.scheme?.lowercased() ?? ""
+        if (scheme == "http" || scheme == "https"), AuthHandoff.isSignInURL(url) {
+            onSignIn(url)
+            close()
+            return .cancel
+        }
         if scheme == "http" || scheme == "https" || scheme == "about" || scheme == "blob" || scheme == "data" {
             return .allow
         }

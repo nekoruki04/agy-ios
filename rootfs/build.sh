@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Build the Linux root filesystem the iOS app downloads on first launch:
-#   Debian trixie arm64 (linuxcontainers.org "default" image, systemd) + Node.js 24 + DeepSeek Harness (npm).
-# Must run as root on an arm64 Linux host (CI: ubuntu-24.04-arm). Output: $OUT/dsh-rootfs-arm64.tar.gz
+# Build the Linux root filesystem the AGY iOS app downloads on first launch:
+#   Debian trixie arm64 (linuxcontainers.org "default" image, systemd) + common dev tools
+#   + the AGY launcher scripts. NO Google binaries: the app installs the Antigravity CLI
+#   on the device with Google's official installer on first launch.
+# Must run as root on an arm64 Linux host (CI: ubuntu-24.04-arm). Output: $OUT/agy-rootfs-arm64.tar.gz
 set -euo pipefail
 
-DSH_VERSION=${DSH_VERSION:-0.2.2-rc.5}
-NODE_LINE=${NODE_LINE:-latest-v24.x}
 DEBIAN_RELEASE=${DEBIAN_RELEASE:-trixie}
 OUT=${OUT:-$PWD/out}
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -45,68 +45,46 @@ if grep -q '127.0.0.53' "$ROOT/etc/resolv.conf"; then
   printf 'nameserver 1.1.1.1\nnameserver 8.8.8.8\n' > "$ROOT/etc/resolv.conf"
 fi
 
-NODE_TARBALL=$(curl -fsSL "https://nodejs.org/dist/$NODE_LINE/" | grep -o 'node-v[0-9.]*-linux-arm64.tar.xz' | head -1)
-echo "==> $NODE_TARBALL"
-curl -fL --retry 3 "https://nodejs.org/dist/$NODE_LINE/$NODE_TARBALL" -o "$WORK/node.tar.xz"
-tar -xJf "$WORK/node.tar.xz" -C "$ROOT/usr/local" --strip-components=1 --no-same-owner \
-  --exclude='*/CHANGELOG.md' --exclude='*/README.md' --exclude='*/LICENSE' --exclude='*/include'
-
-install -m 0755 "$HERE/dsh-ios-start" "$ROOT/usr/local/bin/dsh-ios-start"
+install -m 0755 "$HERE/agy-ios-start" "$ROOT/usr/local/bin/agy-ios-start"
+install -m 0755 "$HERE/agy-ios-open" "$ROOT/usr/local/bin/agy-ios-open"
+ln -sf agy-ios-open "$ROOT/usr/local/bin/xdg-open"
 
 chroot "$ROOT" /usr/bin/env -i HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
-  DEBIAN_FRONTEND=noninteractive DSH_VERSION="$DSH_VERSION" LANG=C.UTF-8 /bin/bash -eux <<'CHROOT'
+  DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 /bin/bash -eux <<'CHROOT'
 apt-get update
 apt-get install -y --no-install-recommends \
   ca-certificates curl wget git openssh-client less nano vim-tiny procps psmisc iproute2 iputils-ping \
-  xz-utils zstd unzip bzip2 file bubblewrap python3 ripgrep jq tzdata sudo bash-completion
-node --version
-npm --version
-npm install -g --no-audit --no-fund --foreground-scripts "@deepseek-ai/dsh@${DSH_VERSION}"
-# node-pty ships prebuilt binaries; restore the helper's exec bit in case install scripts were skipped.
-find /usr/local/lib/node_modules -path '*node-pty/prebuilds/linux-arm64/*' -name spawn-helper -exec chmod 0755 {} +
-find /usr/local/lib/node_modules -path '*node-pty/build/Release/spawn-helper' -exec chmod 0755 {} + 2>/dev/null || true
-command -v dsh
-mkdir -p /root/workspace
-echo dsh > /etc/hostname
+  xz-utils zstd unzip bzip2 file python3 ripgrep jq tzdata sudo bash-completion coreutils tar gzip
+mkdir -p /root/workspace /root/.local/bin
+grep -q '.local/bin' /root/.bashrc || echo 'export PATH="$HOME/.local/bin:$PATH"' >> /root/.bashrc
+echo agy > /etc/hostname
 apt-get clean
-rm -rf /var/lib/apt/lists/* /root/.npm /tmp/* /var/tmp/*
+rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 CHROOT
 
-echo "==> smoke test: dsh web inside the rootfs"
-chroot "$ROOT" /usr/bin/env -i HOME=/tmp/smoke PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
-  LANG=C.UTF-8 DSH_IOS_PORT=3080 timeout 180 /usr/local/bin/dsh-ios-start > "$WORK/smoke.log" 2>&1 &
-SMOKE=$!
-URL=
-for _ in $(seq 1 150); do
-  URL=$(grep -o 'dsh web: http[^[:space:]]*' "$WORK/smoke.log" | head -1 | sed 's/^dsh web: //') || true
-  [ -n "$URL" ] && break
-  sleep 1
-done
-sed -E 's/token=[A-Za-z0-9_-]+/token=REDACTED/g' "$WORK/smoke.log"
-[ -n "$URL" ] || { echo "dsh web did not print its URL" >&2; exit 1; }
-CODE=$(curl -s -o /dev/null -w '%{http_code}' "$URL")
-echo "GET (tokenized) -> $CODE"
-case "$CODE" in 2??|3??) ;; *) echo "unexpected status" >&2; exit 1 ;; esac
-kill "$SMOKE" 2>/dev/null || true
-pkill -f "$ROOT" 2>/dev/null || true
-pkill -f 'dsh web' 2>/dev/null || true
-sleep 2
-rm -rf "$ROOT/tmp/smoke"
+echo "==> smoke test: no Google binaries, launcher present, glibc new enough for agy"
+if find "$ROOT" -xdev \( -name agy -o -name 'antigravity*' -o -name 'agy_cli*' \) -type f | grep .; then
+  echo "unexpected Google binary in rootfs" >&2; exit 1
+fi
+chroot "$ROOT" /bin/bash -n /usr/local/bin/agy-ios-start
+chroot "$ROOT" /usr/bin/env BROWSER=x /usr/local/bin/agy-ios-open https://example.invalid/ | grep -q '^ANTIGRAVITY_OPEN_URL: https://example.invalid/$'
+GLIBC=$(chroot "$ROOT" ldd --version | head -1 | grep -o '[0-9.]*$')
+echo "glibc $GLIBC"
+chroot "$ROOT" curl -fsSI https://antigravity.google/cli/install.sh 2>&1 | head -1 || true
 
-NODE_VERSION=$(chroot "$ROOT" /usr/local/bin/node --version)
-cat > "$ROOT/etc/dsh-ios-release" <<REL
-DSH_VERSION=$DSH_VERSION
-NODE_VERSION=$NODE_VERSION
+cat > "$ROOT/etc/agy-ios-release" <<REL
 BASE_IMAGE=debian/$DEBIAN_RELEASE/arm64/default/$SERIAL
+GLIBC=$GLIBC
+GOOGLE_BINARIES=none (agy is installed on the device by Google's official installer)
 BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 REL
-cat "$ROOT/etc/dsh-ios-release"
+cat "$ROOT/etc/agy-ios-release"
 
 for m in dev/pts dev sys proc; do umount -lf "$ROOT/$m"; done
 rm -f "$ROOT/etc/resolv.conf"   # swiptermd links it to /run/host/resolv.conf at boot
 
 echo "==> packing"
-tar --numeric-owner --xattrs -C "$ROOT" -cf - . | gzip -6 > "$OUT/dsh-rootfs-arm64.tar.gz"
-cp "$ROOT/etc/dsh-ios-release" "$OUT/dsh-rootfs-arm64.release"
-(cd "$OUT" && sha256sum dsh-rootfs-arm64.tar.gz > dsh-rootfs-arm64.tar.gz.sha256)
+tar --numeric-owner --xattrs -C "$ROOT" -cf - . | gzip -6 > "$OUT/agy-rootfs-arm64.tar.gz"
+cp "$ROOT/etc/agy-ios-release" "$OUT/agy-rootfs-arm64.release"
+(cd "$OUT" && sha256sum agy-rootfs-arm64.tar.gz > agy-rootfs-arm64.tar.gz.sha256)
 du -sh "$ROOT" "$OUT"/*

@@ -1,9 +1,0 @@
-#!/bin/bash
-# Started by the iOS app inside the Linux VM. Prints "dsh web: http://127.0.0.1:<port>/?token=…",
-# which the app parses and opens in its WebView (the port is mirrored to the device's loopback).
-export HOME=${HOME:-/root}
-export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-export LANG=${LANG:-C.UTF-8}
-mkdir -p "$HOME/workspace"
-cd "$HOME/workspace"
-exec dsh web --no-open --host 127.0.0.1 --port "${DSH_IOS_PORT:-3080}"

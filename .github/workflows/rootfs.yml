@@ -5,10 +5,6 @@ on:
     branches: [main]
     paths: ["rootfs/**", ".github/workflows/rootfs.yml"]
   workflow_dispatch:
-    inputs:
-      dsh_version:
-        description: "@deepseek-ai/dsh version to install"
-        default: "0.2.2-rc.5"
 
 permissions:
   contents: write
@@ -19,18 +15,19 @@ concurrency:
 
 jobs:
   rootfs:
-    name: Build Debian arm64 + Node + dsh
+    name: Build Debian arm64 (no Google binaries)
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 90
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
       - name: Build
-        run: sudo env DSH_VERSION="${{ inputs.dsh_version || '0.2.2-rc.5' }}" OUT="$PWD/out" rootfs/build.sh
+        run: sudo env OUT="$PWD/out" rootfs/build.sh
       - name: Publish to rootfs-latest release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          gh release view rootfs-latest >/dev/null 2>&1 || gh release create rootfs-latest --prerelease --title "Linux image (latest)" --notes "Debian arm64 + Node.js + DeepSeek Harness, downloaded by the app on first launch." --target main
-          gh release upload rootfs-latest --clobber out/dsh-rootfs-arm64.tar.gz out/dsh-rootfs-arm64.tar.gz.sha256 out/dsh-rootfs-arm64.release
-          gh release edit rootfs-latest --notes "$(printf 'Debian arm64 + Node.js + DeepSeek Harness, downloaded by the app on first launch.\n\n```\n%s\n```\nsha256: %s' "$(cat out/dsh-rootfs-arm64.release)" "$(cut -d' ' -f1 out/dsh-rootfs-arm64.tar.gz.sha256)")"
+          NOTES='Debian arm64 base + AGY launcher, downloaded by the app on first launch. Contains no Google binaries: the app installs the Antigravity CLI on the device with Google'"'"'s official installer.'
+          gh release view rootfs-latest >/dev/null 2>&1 || gh release create rootfs-latest --prerelease --title "Linux image (latest)" --notes "$NOTES" --target main
+          gh release upload rootfs-latest --clobber out/agy-rootfs-arm64.tar.gz out/agy-rootfs-arm64.tar.gz.sha256 out/agy-rootfs-arm64.release
+          gh release edit rootfs-latest --notes "$(printf '%s\n\n```\n%s\n```\nsha256: %s' "$NOTES" "$(cat out/agy-rootfs-arm64.release)" "$(cut -d' ' -f1 out/agy-rootfs-arm64.tar.gz.sha256)")"

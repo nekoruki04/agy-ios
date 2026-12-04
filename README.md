@@ -1,69 +1,88 @@
-# DSH for iOS (DeepSeek Harness trên iPhone/iPad)
+# AGY — Antigravity CLI hub on iPhone/iPad (unofficial)
 
-Unofficial port of [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) to iOS.
-Everything runs **on the device**, with no remote desktop. A real ARM64 Linux VM
-([SwiptermKit](https://github.com/swipt-automation/SwiptermKit)) runs `dsh web`, and the app shows the
-**same web UI the desktop app (Electron) renders**, plus a native root terminal.
+**Không chính thức, không liên kết với Google.** AGY runs the Antigravity CLI's own web UI
+(`agy --hub`) **on the device**: a real ARM64 Linux VM ([SwiptermKit](https://github.com/swipt-automation/SwiptermKit))
+runs `agy`, and the app shows the hub UI full-screen in a WKWebView, plus a native root terminal.
+Forked from [DSH for iOS](https://github.com/nekoruki04/deepseek-harness-ios).
 
-> ⚠️ Early milestone (M1). Nightly builds come from CI. Please re-test on a real device after each nightly — VM boot, Sign in, rotation, and iPad have not been fully verified.
+> ⚠️ Early nightly. Built by CI and **not tested on a real device yet**. Using the Antigravity CLI this way
+> (a hub on a phone) is not an officially supported setup; you accept Google's
+> [Antigravity terms](https://antigravity.google/terms) when the app installs `agy`.
+
+## No Google software in this repo / Không kèm phần mềm Google
+
+The IPA/TIPA/.deb and the Linux image contain **no Google binaries**. On first launch the app runs
+Google's official installer inside the VM:
+
+```
+curl -fsSL https://antigravity.google/cli/install.sh | bash      # → ~/.local/bin/agy (≈100 MB download)
+```
 
 ## How it works / Cách hoạt động
 
 ```
 iOS app (SwiftUI)
- ├─ WKWebView  →  http://127.0.0.1:3080/?token=…   (dsh web UI, unmodified)
+ ├─ WKWebView  →  http://127.0.0.1:4400/#t=…        (agy hub UI, unmodified)
+ ├─ ASWebAuthenticationSession  →  Google sign-in    (never inside the WebView)
  ├─ Terminal (xterm.js)  →  root shell in the VM
- └─ SwiptermKit VM: Linux 6.12 arm64 + Debian trixie + Node.js 24 + @deepseek-ai/dsh
-        └─ /usr/local/bin/dsh-ios-start → dsh web --no-open --host 127.0.0.1 --port 3080
+ └─ SwiptermKit VM: Linux arm64 + Debian trixie (no Google binaries)
+        └─ /usr/local/bin/agy-ios-start
+              ├─ first run: Google's official installer → ~/.local/bin/agy
+              └─ AGY_ENABLE_HUB=1 agy --hub --hub-port=4400
 ```
 
-1. On first launch the app downloads the Linux image (`dsh-rootfs-arm64.tar.gz`, built by the
-   `Linux image` workflow and published in the `rootfs-latest` release). It then builds an ext4 disk.
-2. It boots the VM with SwiptermKit's built-in kernel, starts `dsh web` and reads the tokenized URL.
-3. SwiptermKit mirrors guest `127.0.0.1:3080` to the device's loopback, and the WebView opens it.
-4. Open the app menu with a **three-finger swipe down** or a **two-finger long-press** (Terminal, Linux/dsh log, Restart dsh, Settings). The ⋯ button is hidden by default; turn it on in Settings if you want it at the bottom-right, above the home indicator.
+1. First launch: download the Linux image (`agy-rootfs-arm64.tar.gz` from the `rootfs-latest`
+   release) and build an ext4 disk.
+2. Boot the VM, run `agy-ios-start`: install `agy` if missing, then start the hub on port 4400.
+3. The app reads the `http://127.0.0.1:4400/#t=<token>` line, SwiptermKit mirrors guest port 4400
+   to the device loopback, and the WebView opens it.
+4. **Sign-in.** Google blocks OAuth in embedded web views, and AGY does **not** fake the user agent.
+   When agy wants a browser (`ANTIGRAVITY_OPEN_URL: …` on stdout, or `$BROWSER`/`xdg-open`, or a link to
+   `accounts.google.com` in the UI), the app:
+   - reads the `redirect_uri=http://localhost:<port>/…` port and forwards that port into the VM,
+   - opens the URL in **ASWebAuthenticationSession** (Safari engine, app stays in the foreground so the VM keeps running),
+   - Google redirects to `localhost:<port>` → reaches agy inside the VM.
+   - Fallback: **Menu → Sign in with a code** (or Settings → *Use code sign-in*). This calls the hub's
+     `SwitchLoginToAuthCode` RPC (the same one the official extension uses for remote sessions), Google
+     shows a code, you paste it into the AGY UI.
+5. **Gemini API key** (optional, Settings): stored in the iOS Keychain, passed as `GEMINI_API_KEY` and
+   `modelProvider: "gemini"` in agy's settings. Third-party notes say `--hub` may ignore API-key mode — untested.
+6. Menu: **three-finger swipe down** or **two-finger long-press** → Terminal, Linux/agy log, Restart agy,
+   Sign in with a code, Settings (Reinstall/update agy, language, image). The ⋯ button is optional.
 
-## iOS shell / Giao diện native
-
-The web UI is pinned edge-to-edge (`viewport-fit=cover`, safe-area padding inside the page). Pinch, double-tap zoom, and whole-page rubber-band scrolling are disabled so it feels like a native app, including when the keyboard is open. Portrait, landscape, iPhone, and iPad are supported.
-
-The native shell (menus, settings, setup, errors, first-launch hint) is English and Vietnamese: it follows the device language, or the override in Settings. Default Vietnamese when the phone is set to Vietnamese.
-
-The official dsh web UI ships `en`, `zh`, `ja`, `es`, `fr`, `de`, `ru`, and `pt`. This app injects the official `__DSH_LOCALE__` bridge so the web UI follows the same language choice when a matching pack is registered. Vietnamese is not a built-in dsh language yet, so untranslated web strings stay in English.
-
-Sign in opens a child browser sheet (`window.open` / `about:blank` then the DeepSeek authorize URL) instead of replacing the main UI.
+UI strings: English + Tiếng Việt (follows the device language or the Settings override).
+The Antigravity hub UI itself is Google's and uses its own languages.
 
 ## Downloads / Tải về
 
-The [Nightly release](../../releases/tag/nightly) has these files:
+[Nightly release](../../releases/tag/nightly):
 
 | File | For |
 |---|---|
-| `DSH.ipa` | Non-jailbreak: install with SideStore / AltStore / Sideloadly (free Apple ID, re-sign every 7 days) |
-| `DSH.tipa` | TrollStore (entitlements: no-sandbox, platform-application, get-task-allow → JIT on iOS < 26) |
-| `DSH-rootless-iphoneos-arm64.deb` | Jailbreak rootless (Dopamine 2/3), experimental |
-| `DSH-roothide-iphoneos-arm64e.deb` | Jailbreak roothide, experimental |
+| `AGY.ipa` | Non-jailbreak: SideStore / AltStore / Sideloadly (free Apple ID, re-sign every 7 days) |
+| `AGY.tipa` | TrollStore (no-sandbox, platform-application, get-task-allow → JIT on iOS < 26) |
+| `AGY-rootless-iphoneos-arm64.deb` | Jailbreak rootless, experimental |
+| `AGY-roothide-iphoneos-arm64e.deb` | Jailbreak roothide, experimental |
 
-The Linux image (~450 MB download, ~1.8 GB installed) lives in the [rootfs-latest release](../../releases/tag/rootfs-latest).
+The Linux image lives in the [rootfs-latest release](../../releases/tag/rootfs-latest).
 
 ## Build
 
-No Mac needed: everything builds on GitHub Actions.
+Everything builds on GitHub Actions (no Mac needed):
 
-- `.github/workflows/ios.yml`: `macos-26` runner, XcodeGen, unsigned `xcodebuild archive`, then ad-hoc
-  signing into `.ipa` / `.tipa`, plus a Linux job that produces `.deb` files.
-- `.github/workflows/rootfs.yml`: `ubuntu-24.04-arm` runner, `rootfs/build.sh` (Debian + Node + dsh,
-  smoke-tests `dsh web`), published to `rootfs-latest`.
+- `.github/workflows/ios.yml`: `macos-26`, XcodeGen, unsigned archive, ad-hoc signing → `.ipa` / `.tipa`, `.deb`, nightly release.
+- `.github/workflows/rootfs.yml`: `ubuntu-24.04-arm`, `rootfs/build.sh` (Debian + tools + launcher; fails if any Google binary is found), → `rootfs-latest`.
 
-Local (macOS): `brew install xcodegen && xcodegen generate && open DSH.xcodeproj`.
+Local (macOS): `brew install xcodegen && xcodegen generate && open AGY.xcodeproj`.
 
 ## Limits / Giới hạn
 
-- iOS without JIT: the VM runs in SwiptermKit's interpreter, so it's slow (first `dsh web` start can take minutes).
-- iOS freezes the VM when the app goes to the background.
-- RAM: VM + Node needs a lot of memory. A free Apple ID may strip `increased-memory-limit`.
-- The official web UI is still a desktop layout; this port makes it fill the screen and disables page zoom/bounce, but some panels remain cramped on a small iPhone.
+- Without JIT (sideloaded IPA) the VM runs in SwiptermKit's interpreter: slow; agy is a ~270 MB native binary, so first start can take minutes.
+- iOS freezes the VM in the background; long agent tasks pause when you leave the app.
+- RAM: VM + agy needs a lot; a free Apple ID may strip `increased-memory-limit`. TrollStore is recommended.
+- The hub UI is a desktop layout; it fills the screen but may be cramped on a small iPhone.
+- `agy` auto-update is disabled inside the VM; use Settings → Reinstall / update agy.
 
 ## License
 
-GPLv3-or-later, see [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md) (DeepSeek Harness MIT, SwiptermKit GPLv3, xterm.js MIT).
+GPLv3-or-later — see [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md).

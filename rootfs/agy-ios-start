@@ -1,0 +1,87 @@
+#!/bin/bash
+# Started by the AGY iOS app inside the Linux VM (SwiptermKit).
+#
+#  1. First run: installs the Antigravity CLI (`agy`) with Google's official installer
+#     (https://antigravity.google/cli/install.sh). Nothing from Google ships in the app or
+#     the rootfs; the binary is downloaded from Google on the device, under Google's terms.
+#  2. Starts `agy --hub` on 127.0.0.1:$AGY_IOS_PORT. agy prints
+#     `http://127.0.0.1:<port>/#t=<token>`; the app parses it and opens it in its WebView
+#     (the port is mirrored to the device's loopback by SwiptermKit).
+#  3. Sign-in: agy prints `ANTIGRAVITY_OPEN_URL: <url>` (and/or calls $BROWSER). The app opens
+#     that URL in ASWebAuthenticationSession and forwards the localhost callback port.
+#
+# Env from the app: AGY_IOS_PORT, AGY_IOS_REINSTALL=1 (force reinstall),
+# AGY_IOS_OOB=1 (code sign-in instead of loopback), GEMINI_API_KEY (optional).
+set -u
+export HOME=${HOME:-/root}
+export PATH="$HOME/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+export LANG=${LANG:-C.UTF-8}
+PORT=${AGY_IOS_PORT:-4400}
+INSTALLER_URL=${AGY_IOS_INSTALLER_URL:-https://antigravity.google/cli/install.sh}
+AGY="$HOME/.local/bin/agy"
+
+log() { echo "[agy-ios] $*"; }
+
+mkdir -p "$HOME/workspace" "$HOME/.local/bin"
+cd "$HOME/workspace"
+
+if [ "${AGY_IOS_REINSTALL:-0}" = 1 ] && [ -e "$AGY" ]; then
+  log "reinstall requested: removing $AGY"
+  rm -f "$AGY"
+fi
+
+if [ ! -x "$AGY" ]; then
+  log "phase: install"
+  log "downloading the Antigravity CLI with Google's official installer: $INSTALLER_URL"
+  log "(by installing you accept Google's Antigravity terms: https://antigravity.google/terms)"
+  ok=0
+  for attempt in 1 2 3; do
+    if curl -fsSL --retry 3 "$INSTALLER_URL" -o /tmp/agy-install.sh && bash /tmp/agy-install.sh; then
+      ok=1; break
+    fi
+    log "install attempt $attempt failed; retrying in 5s"
+    sleep 5
+  done
+  rm -f /tmp/agy-install.sh
+  if [ "$ok" != 1 ] || [ ! -x "$AGY" ]; then
+    log "error: agy install failed (check network, then use Menu > Reinstall agy)"
+    exit 70
+  fi
+fi
+
+log "phase: version $("$AGY" --version 2>/dev/null | head -1)"
+
+# The app opens sign-in URLs itself; this shim makes `xdg-open`/$BROWSER print them.
+export BROWSER=/usr/local/bin/agy-ios-open
+export AGY_ENABLE_HUB=1
+export ANTIGRAVITY_VSCODE_HOST=1
+export ANTIGRAVITY_AUTH_SUCCESS_APP=agyios
+export AGY_CLI_DISABLE_AUTO_UPDATE=1
+if [ "${AGY_IOS_OOB:-0}" = 1 ]; then
+  export ANTIGRAVITY_REMOTE_OOB_AUTH=1
+fi
+# Optional Gemini API key (from the app's Keychain). agy reads modelProvider from its
+# settings.json; we only add/remove that one key, and only remove it if we added it.
+SETTINGS_DIR="$HOME/.gemini/antigravity-cli"
+SETTINGS="$SETTINGS_DIR/settings.json"
+MARK="$SETTINGS_DIR/.agy-ios-set-provider"
+if [ -n "${GEMINI_API_KEY:-}" ]; then
+  log "API-key mode requested (note: --hub may ignore it and still ask for Google sign-in)"
+  mkdir -p "$SETTINGS_DIR"
+  [ -s "$SETTINGS" ] || echo '{}' > "$SETTINGS"
+  if jq '.modelProvider = "gemini"' "$SETTINGS" > "$SETTINGS.tmp"; then
+    mv "$SETTINGS.tmp" "$SETTINGS"; touch "$MARK"
+  else
+    rm -f "$SETTINGS.tmp"; log "warning: could not update $SETTINGS"
+  fi
+elif [ -e "$MARK" ] && [ -s "$SETTINGS" ]; then
+  if jq 'del(.modelProvider)' "$SETTINGS" > "$SETTINGS.tmp"; then mv "$SETTINGS.tmp" "$SETTINGS"; fi
+  rm -f "$MARK" "$SETTINGS.tmp"
+fi
+
+# Let the BROWSER shim write to this script's stdout (the app's pipe) even if agy
+# swallows its children's output. $$ survives the exec below.
+mkdir -p /run/agy-ios 2>/dev/null && ln -sfn "/proc/$$/fd/1" /run/agy-ios/stdout 2>/dev/null
+
+log "phase: hub on 127.0.0.1:$PORT"
+exec "$AGY" --hub --hub-port="$PORT" --app_data_dir=antigravity

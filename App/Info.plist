@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>DeepSeek Harness</string>
+	<string>AGY</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -20,8 +20,19 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
-	<key>DSHRootfsURL</key>
-	<string>https://github.com/nekoruki04/deepseek-harness-ios/releases/download/rootfs-latest/dsh-rootfs-arm64.tar.gz</string>
+	<key>AGYRootfsURL</key>
+	<string>https://github.com/nekoruki04/agy-ios/releases/download/rootfs-latest/agy-rootfs-arm64.tar.gz</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>io.github.nekoruki04.agy.signin</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>agyios</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>en</string>
@@ -43,11 +54,11 @@
 		<true/>
 	</dict>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>DeepSeek Harness uses the microphone for voice input when you enable it.</string>
+	<string>AGY uses the microphone for voice input when you enable it.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>DeepSeek Harness uses the camera when you attach a photo.</string>
+	<string>AGY uses the camera when you attach a photo.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>DeepSeek Harness reads photos you choose to attach.</string>
+	<string>AGY reads photos you choose to attach.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

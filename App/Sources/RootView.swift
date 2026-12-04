@@ -17,6 +17,7 @@ struct RootView: View {
                 WebAppView(
                     url: url,
                     onAppMenu: { showAppMenu = true },
+                    onSignIn: { model.openSignIn($0) },
                     localeBootstrap: language.language.webBootstrap
                 )
                 .ignoresSafeArea()
@@ -32,12 +33,23 @@ struct RootView: View {
             }
         }
         .background(MenuGestureCatcher(enabled: !sheetVisible) { showAppMenu = true })
-        .confirmationDialog("DSH menu", isPresented: $showAppMenu, titleVisibility: .visible) {
+        .authHandoff()
+        .confirmationDialog("AGY menu", isPresented: $showAppMenu, titleVisibility: .visible) {
             Button("Terminal") { model.showTerminal = true }
                 .disabled(model.runtime == nil)
-            Button("Linux / dsh log") { model.showLog = true }
-            Button("Restart dsh") { model.restartServer() }
+            Button("Linux / agy log") { model.showLog = true }
+            Button("Restart agy") { model.restartServer() }
                 .disabled(model.runtime == nil)
+            Button("Sign in with a code") {
+                Task {
+                    if let url = await model.switchToCodeSignIn() {
+                        model.pendingAuthURL = url
+                    } else {
+                        model.showLog = true
+                    }
+                }
+            }
+            .disabled(model.runtime == nil)
             Button("Settings") { model.showSettings = true }
             Button("Cancel", role: .cancel) {}
         }
@@ -177,12 +189,12 @@ struct ControlMenu: View {
             Button {
                 model.showLog = true
             } label: {
-                Label("Linux / dsh log", systemImage: "doc.plaintext")
+                Label("Linux / agy log", systemImage: "doc.plaintext")
             }
             Button {
                 model.restartServer()
             } label: {
-                Label("Restart dsh", systemImage: "arrow.clockwise")
+                Label("Restart agy", systemImage: "arrow.clockwise")
             }
             .disabled(model.runtime == nil)
             Button {
@@ -198,7 +210,7 @@ struct ControlMenu: View {
                 .padding(10)
                 .contentShape(Rectangle())
         }
-        .accessibilityLabel("DSH menu")
+        .accessibilityLabel("AGY menu")
     }
 }
 
@@ -213,7 +225,7 @@ struct SetupView: View {
                 .scaledToFit()
                 .frame(width: 96, height: 96)
                 .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-            Text("DeepSeek Harness")
+            Text("AGY")
                 .font(.title2.weight(.semibold))
             status
                 .frame(maxWidth: 360)
@@ -260,8 +272,17 @@ struct SetupView: View {
             }
         case .booting:
             ProgressView("Starting Linux…")
+        case .installingAgy:
+            VStack(spacing: 8) {
+                ProgressView()
+                Text("Installing the Antigravity CLI with Google's official installer…")
+                    .multilineTextAlignment(.center)
+                Text("First launch only (about 100 MB). Keep the app open.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
         case .startingServer:
-            ProgressView("Starting DeepSeek Harness…")
+            ProgressView("Starting agy…")
         case .ready:
             ProgressView()
         case let .failed(message):
@@ -273,6 +294,9 @@ struct SetupView: View {
                     .multilineTextAlignment(.center)
                 Button("Retry") { model.retry() }
                     .buttonStyle(.borderedProminent)
+                if model.runtime != nil {
+                    Button("Open Terminal") { model.showTerminal = true }
+                }
             }
         }
     }
@@ -325,6 +349,8 @@ struct SettingsScreen: View {
     @EnvironmentObject private var language: LanguageSettings
     @Environment(\.dismiss) private var dismiss
     @AppStorage("rootfsURL") private var rootfsURL = ""
+    @AppStorage("codeSignIn") private var codeSignIn = false
+    @State private var apiKey = AgySettings.geminiAPIKey ?? ""
     @State private var confirmReset = false
 
     var body: some View {
@@ -336,7 +362,7 @@ struct SettingsScreen: View {
                             Text(LocalizedStringKey(option.titleKey)).tag(option)
                         }
                     }
-                    Text("The web UI follows this language when DeepSeek Harness has a matching translation. Vietnamese uses English for any string not yet translated.")
+                    Text("Applies to AGY's own screens and menus. The Antigravity UI uses its own language settings.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -345,6 +371,36 @@ struct SettingsScreen: View {
                     Text("The button is hidden by default. Swipe down with three fingers, or press and hold with two fingers, to open the menu.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
+                }
+                Section("Sign-in") {
+                    Toggle("Use code sign-in", isOn: $codeSignIn)
+                    Text("Google sign-in opens in a system sheet (Google does not allow sign-in inside the app's web view). If the automatic return fails, turn this on: Google shows a code you paste into AGY. Restart agy to apply.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    SecureField("Gemini API key (optional)", text: $apiKey)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .onSubmit { AgySettings.geminiAPIKey = apiKey }
+                    Text("Stored in the iOS Keychain and passed to agy as GEMINI_API_KEY. agy's hub may ignore API-key mode and still ask for Google sign-in.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    Button("Save and restart agy") {
+                        AgySettings.geminiAPIKey = apiKey
+                        dismiss()
+                        model.restartServer()
+                    }
+                    .disabled(model.runtime == nil)
+                }
+                Section("Antigravity CLI") {
+                    Text("AGY does not include Google software. On first launch it runs Google's official installer inside Linux; by using it you accept Google's Antigravity terms.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    Link("Google Antigravity terms", destination: URL(string: "https://antigravity.google/terms")!)
+                    Button("Reinstall / update agy") {
+                        dismiss()
+                        model.reinstallAgy()
+                    }
+                    .disabled(model.runtime == nil)
                 }
                 Section("Linux image") {
                     TextField(Config.defaultRootfsURL.absoluteString, text: $rootfsURL)
@@ -361,12 +417,12 @@ struct SettingsScreen: View {
                 Section("Runtime") {
                     LabeledContent("JIT", value: JITSupport.statusDescription)
                     LabeledContent("Image installed", value: model.isImageInstalled ? L10n.text("Yes") : L10n.text("No"))
-                    LabeledContent("Web port", value: String(Config.webPort))
+                    LabeledContent("Hub port", value: String(Config.hubPort))
                 }
                 Section("About") {
-                    Text("Unofficial iOS port of DeepSeek Harness (MIT, © DeepSeek). Linux engine: SwiptermKit (GPLv3, © nekohasekai). This app is free software under GPLv3.")
+                    Text("Unofficial launcher for the Antigravity CLI hub. Not affiliated with or endorsed by Google. Linux engine: SwiptermKit (GPLv3, © nekohasekai). Based on DSH for iOS. This app is free software under GPLv3.")
                         .font(.footnote)
-                    Link("Source code", destination: URL(string: "https://github.com/nekoruki04/deepseek-harness-ios")!)
+                    Link("Source code", destination: Config.sourceURL)
                 }
             }
             .navigationTitle("Settings")

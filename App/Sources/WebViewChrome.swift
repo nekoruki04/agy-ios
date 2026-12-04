@@ -119,26 +119,17 @@ enum WebViewChrome {
                 overscroll-behavior: none !important;
                 -webkit-text-size-adjust: 100%;
                 -webkit-tap-highlight-color: transparent;
-                -webkit-touch-callout: none;
-                -webkit-user-select: none;
-                user-select: none;
                 touch-action: manipulation;
               }
               html {
                 background-color: var(--dsh-boot-bg, Canvas);
               }
-              #root {
-                height: 100% !important;
-                max-height: 100% !important;
+              body {
                 box-sizing: border-box !important;
-                overflow: hidden !important;
-                overscroll-behavior: none !important;
-                padding-top: env(safe-area-inset-top, 0px);
-                padding-right: env(safe-area-inset-right, 0px);
-                padding-bottom: env(safe-area-inset-bottom, 0px);
-                padding-left: env(safe-area-inset-left, 0px);
-                -webkit-user-select: none;
-                user-select: none;
+                padding-top: env(safe-area-inset-top, 0px) !important;
+                padding-right: env(safe-area-inset-right, 0px) !important;
+                padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+                padding-left: env(safe-area-inset-left, 0px) !important;
               }
               input, textarea, select, [contenteditable], [contenteditable="true"],
               pre, code, kbd, samp, .monaco-editor, .cm-editor, [class*="cm-"], [data-language] {

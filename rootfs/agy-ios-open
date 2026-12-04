@@ -1,0 +1,9 @@
+#!/bin/sh
+# BROWSER / xdg-open shim inside the VM: hand the URL to the iOS app, which watches the
+# launcher's output for "ANTIGRAVITY_OPEN_URL: <url>" and opens it outside the WebView.
+for url in "$@"; do
+  if ! { echo "ANTIGRAVITY_OPEN_URL: $url" > /run/agy-ios/stdout; } 2>/dev/null; then
+    echo "ANTIGRAVITY_OPEN_URL: $url"
+  fi
+done
+exit 0

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Package an unsigned Xcode archive into:
-#   DSH.ipa   – ad-hoc signed, for SideStore / AltStore / Sideloadly (they re-sign with your Apple ID)
-#   DSH.tipa  – ad-hoc signed with TrollStore entitlements (no-sandbox, platform-application, …)
-#   DSH-jailbreak-app.tar.gz – the TrollStore-signed .app, input for packaging/make-deb.sh
+#   AGY.ipa   – ad-hoc signed, for SideStore / AltStore / Sideloadly (they re-sign with your Apple ID)
+#   AGY.tipa  – ad-hoc signed with TrollStore entitlements (no-sandbox, platform-application, …)
+#   AGY-jailbreak-app.tar.gz – the TrollStore-signed .app, input for packaging/make-deb.sh
 # Runs on macOS (uses /usr/bin/codesign). Usage: scripts/package-ios.sh <xcarchive> <outdir>
 set -euo pipefail
 
@@ -36,16 +36,16 @@ pack() {
 }
 
 mkdir -p "$STAGE/sideload" "$STAGE/jailbreak"
-cp -R "$APP" "$STAGE/sideload/DSH.app"
-sign "$STAGE/sideload/DSH.app" "$ROOT/App/Entitlements/App.entitlements"
-rm -f "$OUT/DSH.ipa"
-pack "$STAGE/sideload/DSH.app" "$OUT/DSH.ipa"
+cp -R "$APP" "$STAGE/sideload/AGY.app"
+sign "$STAGE/sideload/AGY.app" "$ROOT/App/Entitlements/App.entitlements"
+rm -f "$OUT/AGY.ipa"
+pack "$STAGE/sideload/AGY.app" "$OUT/AGY.ipa"
 
-cp -R "$APP" "$STAGE/jailbreak/DSH.app"
-sign "$STAGE/jailbreak/DSH.app" "$ROOT/App/Entitlements/TrollStore.entitlements"
-rm -f "$OUT/DSH.tipa"
-pack "$STAGE/jailbreak/DSH.app" "$OUT/DSH.tipa"
-tar -C "$STAGE/jailbreak" -czf "$OUT/DSH-jailbreak-app.tar.gz" DSH.app
+cp -R "$APP" "$STAGE/jailbreak/AGY.app"
+sign "$STAGE/jailbreak/AGY.app" "$ROOT/App/Entitlements/TrollStore.entitlements"
+rm -f "$OUT/AGY.tipa"
+pack "$STAGE/jailbreak/AGY.app" "$OUT/AGY.tipa"
+tar -C "$STAGE/jailbreak" -czf "$OUT/AGY-jailbreak-app.tar.gz" AGY.app
 
 /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist" > "$OUT/version.txt"
 ls -lh "$OUT"

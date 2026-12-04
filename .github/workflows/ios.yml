@@ -39,42 +39,42 @@ jobs:
           key: spm-${{ hashFiles('project.yml') }}
 
       - name: Resolve packages
-        run: xcodebuild -resolvePackageDependencies -project DSH.xcodeproj -scheme DSH -clonedSourcePackagesDirPath build/SourcePackages
+        run: xcodebuild -resolvePackageDependencies -project AGY.xcodeproj -scheme AGY -clonedSourcePackagesDirPath build/SourcePackages
 
       - name: Archive (unsigned)
         run: |
           set -o pipefail
           xcodebuild archive \
-            -project DSH.xcodeproj -scheme DSH -configuration Release \
+            -project AGY.xcodeproj -scheme AGY -configuration Release \
             -destination 'generic/platform=iOS' \
-            -archivePath build/DSH.xcarchive \
+            -archivePath build/AGY.xcarchive \
             -clonedSourcePackagesDirPath build/SourcePackages \
             -skipMacroValidation -skipPackagePluginValidation \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             CURRENT_PROJECT_VERSION=${{ github.run_number }} \
             | tee build/xcodebuild.log | grep -E "error:|warning: .*SwiptermKit|\*\* ARCHIVE" || true
-          test -d build/DSH.xcarchive/Products/Applications/DSH.app
+          test -d build/AGY.xcarchive/Products/Applications/AGY.app
 
       - name: Show errors
         if: failure()
         run: grep -n -B2 -A6 "error:" build/xcodebuild.log | head -300 || tail -200 build/xcodebuild.log
 
       - name: Package
-        run: scripts/package-ios.sh build/DSH.xcarchive build/out
+        run: scripts/package-ios.sh build/AGY.xcarchive build/out
 
       - uses: actions/upload-artifact@v4
         with:
-          name: DSH-sideload-ipa
-          path: build/out/DSH.ipa
+          name: AGY-sideload-ipa
+          path: build/out/AGY.ipa
       - uses: actions/upload-artifact@v4
         with:
-          name: DSH-trollstore-tipa
-          path: build/out/DSH.tipa
+          name: AGY-trollstore-tipa
+          path: build/out/AGY.tipa
       - uses: actions/upload-artifact@v4
         with:
-          name: DSH-jailbreak-app
+          name: AGY-jailbreak-app
           path: |
-            build/out/DSH-jailbreak-app.tar.gz
+            build/out/AGY-jailbreak-app.tar.gz
             build/out/version.txt
       - uses: actions/upload-artifact@v4
         if: always()
@@ -90,12 +90,12 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
         with:
-          name: DSH-jailbreak-app
+          name: AGY-jailbreak-app
           path: in
-      - run: packaging/make-deb.sh in/DSH-jailbreak-app.tar.gz "$(cat in/version.txt)~${{ github.run_number }}" out
+      - run: packaging/make-deb.sh in/AGY-jailbreak-app.tar.gz "$(cat in/version.txt)~${{ github.run_number }}" out
       - uses: actions/upload-artifact@v4
         with:
-          name: DSH-jailbreak-debs
+          name: AGY-jailbreak-debs
           path: out/*.deb
 
   nightly:
@@ -114,8 +114,8 @@ jobs:
         run: |
           set -eu
           gh release view nightly >/dev/null 2>&1 || gh release create nightly --prerelease --title "Nightly" --notes "Automated build from main. Untested on real devices." --target main
-          cp dl/DSH-jailbreak-debs/*_iphoneos-arm64.deb DSH-rootless-iphoneos-arm64.deb
-          cp dl/DSH-jailbreak-debs/*_iphoneos-arm64e.deb DSH-roothide-iphoneos-arm64e.deb
-          gh release upload nightly --clobber dl/DSH-sideload-ipa/DSH.ipa dl/DSH-trollstore-tipa/DSH.tipa DSH-rootless-iphoneos-arm64.deb DSH-roothide-iphoneos-arm64e.deb
-          for asset in $(gh release view nightly --json assets -q '.assets[].name' | grep '^io\.github\.nekoruki04\.dsh_' || true); do gh release delete-asset nightly "$asset" -y; done
-          gh release edit nightly --notes "Automated build of ${GITHUB_SHA::7} (run ${{ github.run_number }}). Untested on real devices. Linux image: see the rootfs-latest release."
+          cp dl/AGY-jailbreak-debs/*_iphoneos-arm64.deb AGY-rootless-iphoneos-arm64.deb
+          cp dl/AGY-jailbreak-debs/*_iphoneos-arm64e.deb AGY-roothide-iphoneos-arm64e.deb
+          gh release upload nightly --clobber dl/AGY-sideload-ipa/AGY.ipa dl/AGY-trollstore-tipa/AGY.tipa AGY-rootless-iphoneos-arm64.deb AGY-roothide-iphoneos-arm64e.deb
+          for asset in $(gh release view nightly --json assets -q '.assets[].name' | grep '^io\.github\.nekoruki04\.agy_' || true); do gh release delete-asset nightly "$asset" -y; done
+          gh release edit nightly --notes "$(printf 'Automated build of %s (run %s). Untested on real devices.\n\n- AGY.ipa: sideload (SideStore / AltStore / Sideloadly)\n- AGY.tipa: TrollStore (JIT, more memory)\n- .deb: jailbreak rootless / roothide (experimental)\n\nThe app downloads the Linux image from the rootfs-latest release on first launch, then installs the Antigravity CLI with Google'"'"'s official installer on the device. No Google software is included in these files. Unofficial; not affiliated with Google.' "${GITHUB_SHA::7}" "${{ github.run_number }}")"

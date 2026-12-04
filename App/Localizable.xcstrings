@@ -12,45 +12,12 @@
       },
       "comment": ""
     },
-    "Linux / dsh log": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nhật ký Linux / dsh"
-          }
-        }
-      },
-      "comment": ""
-    },
-    "Restart dsh": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Khởi động lại dsh"
-          }
-        }
-      },
-      "comment": ""
-    },
     "Settings": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Cài đặt"
-          }
-        }
-      },
-      "comment": ""
-    },
-    "DSH menu": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Menu DSH"
           }
         }
       },
@@ -166,17 +133,6 @@
       },
       "comment": ""
     },
-    "Starting DeepSeek Harness…": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đang khởi động DeepSeek Harness…"
-          }
-        }
-      },
-      "comment": ""
-    },
     "Log": {
       "localizations": {
         "vi": {
@@ -245,17 +201,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tiếng Việt"
-          }
-        }
-      },
-      "comment": ""
-    },
-    "The web UI follows this language when DeepSeek Harness has a matching translation. Vietnamese uses English for any string not yet translated.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Giao diện web dùng ngôn ngữ này khi DeepSeek Harness có bản dịch tương ứng. Tiếng Việt sẽ hiện tiếng Anh với những chuỗi chưa được dịch."
           }
         }
       },
@@ -382,34 +327,12 @@
       },
       "comment": ""
     },
-    "Web port": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cổng web"
-          }
-        }
-      },
-      "comment": ""
-    },
     "About": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Giới thiệu"
-          }
-        }
-      },
-      "comment": ""
-    },
-    "Unofficial iOS port of DeepSeek Harness (MIT, © DeepSeek). Linux engine: SwiptermKit (GPLv3, © nekohasekai). This app is free software under GPLv3.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bản iOS không chính thức của DeepSeek Harness (MIT, © DeepSeek). Engine Linux: SwiptermKit (GPLv3, © nekohasekai). Ứng dụng này là phần mềm tự do theo GPLv3."
           }
         }
       },
@@ -536,17 +459,6 @@
       },
       "comment": ""
     },
-    "dsh exited: %@": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "dsh đã thoát: %@"
-          }
-        }
-      },
-      "comment": ""
-    },
     "Cancelled": {
       "localizations": {
         "vi": {
@@ -564,17 +476,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Linux đã dừng"
-          }
-        }
-      },
-      "comment": ""
-    },
-    "Sign in": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đăng nhập"
           }
         }
       },
@@ -690,12 +591,298 @@
       },
       "comment": ""
     },
-    "DeepSeek Harness": {
+    "Linux / agy log": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "DeepSeek Harness"
+            "value": "Nhật ký Linux / agy"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Restart agy": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khởi động lại agy"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "AGY menu": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menu AGY"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "AGY": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AGY"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Starting agy…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang khởi động agy…"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Installing the Antigravity CLI with Google's official installer…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang cài Antigravity CLI bằng trình cài đặt chính thức của Google…"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "First launch only (about 100 MB). Keep the app open.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ lần đầu (khoảng 100 MB). Hãy giữ ứng dụng mở."
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Open Terminal": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở Terminal"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Applies to AGY's own screens and menus. The Antigravity UI uses its own language settings.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Áp dụng cho màn hình và menu của AGY. Giao diện Antigravity dùng cài đặt ngôn ngữ riêng của nó."
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Sign-in": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đăng nhập"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Use code sign-in": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đăng nhập bằng mã"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Google sign-in opens in a system sheet (Google does not allow sign-in inside the app's web view). If the automatic return fails, turn this on: Google shows a code you paste into AGY. Restart agy to apply.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đăng nhập Google mở trong bảng hệ thống (Google không cho đăng nhập bên trong web view của ứng dụng). Nếu không tự quay lại được, hãy bật mục này: Google sẽ hiện một mã để bạn dán vào AGY. Khởi động lại agy để áp dụng."
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Gemini API key (optional)": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khoá API Gemini (không bắt buộc)"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Stored in the iOS Keychain and passed to agy as GEMINI_API_KEY. agy's hub may ignore API-key mode and still ask for Google sign-in.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lưu trong Keychain của iOS và truyền cho agy qua GEMINI_API_KEY. Chế độ hub của agy có thể bỏ qua khoá API và vẫn yêu cầu đăng nhập Google."
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Save and restart agy": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lưu và khởi động lại agy"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Antigravity CLI": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity CLI"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "AGY does not include Google software. On first launch it runs Google's official installer inside Linux; by using it you accept Google's Antigravity terms.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AGY không chứa phần mềm của Google. Lần đầu mở, ứng dụng chạy trình cài đặt chính thức của Google bên trong Linux; khi dùng, bạn chấp nhận điều khoản Antigravity của Google."
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Google Antigravity terms": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Điều khoản Google Antigravity"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Reinstall / update agy": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cài lại / cập nhật agy"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Hub port": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cổng hub"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Unofficial launcher for the Antigravity CLI hub. Not affiliated with or endorsed by Google. Linux engine: SwiptermKit (GPLv3, © nekohasekai). Based on DSH for iOS. This app is free software under GPLv3.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trình khởi chạy không chính thức cho hub của Antigravity CLI. Không liên kết và không được Google xác nhận. Nhân Linux: SwiptermKit (GPLv3, © nekohasekai). Dựa trên DSH cho iOS. Ứng dụng này là phần mềm tự do theo GPLv3."
+          }
+        }
+      },
+      "comment": ""
+    },
+    "agy exited: %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "agy đã thoát: %@"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Web page": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trang web"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Sign in with a code": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đăng nhập bằng mã"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Finished signing in?": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã đăng nhập xong?"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Use a sign-in code instead": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dùng mã đăng nhập thay thế"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "If AGY still asks you to sign in, try code sign-in: Google shows a code that you paste into AGY.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nếu AGY vẫn yêu cầu đăng nhập, hãy thử đăng nhập bằng mã: Google sẽ hiện một mã để bạn dán vào AGY."
           }
         }
       },
