@@ -1,0 +1,706 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Terminal": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Linux / dsh log": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhật ký Linux / dsh"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Restart dsh": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khởi động lại dsh"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Settings": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cài đặt"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "DSH menu": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menu DSH"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Cancel": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hủy"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Close": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đóng"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Done": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xong"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "OK": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Copy": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sao chép"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Retry": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thử lại"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Show log": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem nhật ký"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Preparing…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang chuẩn bị…"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "First launch only. Keep the app open.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ tải ở lần mở đầu. Giữ ứng dụng đang mở."
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Starting Linux…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang khởi động Linux…"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Starting DeepSeek Harness…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang khởi động DeepSeek Harness…"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Log": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhật ký"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Language": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngôn ngữ"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "language.system": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Theo máy"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "language.english": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "English"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "English"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "language.vietnamese": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiếng Việt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiếng Việt"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "The web UI follows this language when DeepSeek Harness has a matching translation. Vietnamese uses English for any string not yet translated.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giao diện web dùng ngôn ngữ này khi DeepSeek Harness có bản dịch tương ứng. Tiếng Việt sẽ hiện tiếng Anh với những chuỗi chưa được dịch."
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Menu": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menu"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Show ⋯ button": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện nút ⋯"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "The button is hidden by default. Swipe down with three fingers, or press and hold with two fingers, to open the menu.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nút này ẩn mặc định. Vuốt xuống bằng ba ngón, hoặc nhấn giữ bằng hai ngón, để mở menu."
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Linux image": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ảnh Linux"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Leave empty to use the default image built by this project's CI.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Để trống để dùng ảnh mặc định do CI của dự án này dựng."
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Re-download and reinstall image": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tải lại và cài đặt lại ảnh"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Runtime": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Môi trường chạy"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "JIT": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JIT"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Image installed": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ảnh đã cài"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Yes": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Có"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "No": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Web port": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cổng web"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "About": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giới thiệu"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Unofficial iOS port of DeepSeek Harness (MIT, © DeepSeek). Linux engine: SwiptermKit (GPLv3, © nekohasekai). This app is free software under GPLv3.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản iOS không chính thức của DeepSeek Harness (MIT, © DeepSeek). Engine Linux: SwiptermKit (GPLv3, © nekohasekai). Ứng dụng này là phần mềm tự do theo GPLv3."
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Source code": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mã nguồn"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Delete the Linux image and all files inside it?": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa ảnh Linux và mọi tệp bên trong?"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Delete and reinstall": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa và cài lại"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Esc": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esc"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Tab": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tab"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "^C": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "^C"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Linux is not running yet.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linux chưa chạy."
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Failed to open shell: %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không mở được shell: %@"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "[process exited]": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[tiến trình đã thoát]"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Download failed (HTTP %d).": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tải xuống thất bại (HTTP %d)."
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Linux is not running.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linux không đang chạy."
+          }
+        }
+      },
+      "comment": ""
+    },
+    "dsh exited: %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dsh đã thoát: %@"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Cancelled": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã hủy"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Linux halted": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linux đã dừng"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Sign in": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đăng nhập"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Couldn’t load the page": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không tải được trang"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Enabled": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang bật"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Debugged (not prepared)": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã debug (chưa chuẩn bị JIT)"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Off (interpreter)": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tắt (chế độ thông dịch)"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "How to open the menu": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cách mở menu"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Got it": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã hiểu"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Swipe down with three fingers, or press and hold with two fingers, to open Terminal, logs, and Settings.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuốt xuống bằng ba ngón, hoặc nhấn giữ bằng hai ngón, để mở Terminal, nhật ký và Cài đặt."
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Downloading Linux image %@ / %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang tải ảnh Linux %@ / %@"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Downloading Linux image %@": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang tải ảnh Linux %@"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Installing Linux image %d%%": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang cài ảnh Linux %d%%"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "DeepSeek Harness": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DeepSeek Harness"
+          }
+        }
+      },
+      "comment": ""
+    }
+  },
+  "version": "1.0"
+}

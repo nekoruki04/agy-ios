@@ -9,15 +9,15 @@ struct TerminalScreen: View {
     @StateObject private var session = TerminalSession()
 
     var body: some View {
-        NavigationView {
+        NavigationStack {
             XtermView(session: session)
-                .ignoresSafeArea(.container, edges: .bottom)
-                .background(Color(red: 0.118, green: 0.122, blue: 0.133))
+                .ignoresSafeArea()
+                .background(Color(red: 21/255, green: 21/255, blue: 23/255))
                 .navigationTitle("Terminal")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { dismiss() }
+                        Button("Close") { dismiss() }
                     }
                     ToolbarItemGroup(placement: .navigationBarLeading) {
                         Button("Esc") { session.send("\u{1B}") }
@@ -26,7 +26,7 @@ struct TerminalScreen: View {
                     }
                 }
         }
-        .navigationViewStyle(.stack)
+        .presentationDragIndicator(.visible)
         .onAppear {
             session.model = model
             session.startIfPossible()
@@ -116,10 +116,10 @@ final class TerminalSession: NSObject, ObservableObject, WKScriptMessageHandler 
                     for await chunk in terminal.output {
                         await self?.output(chunk)
                     }
-                    await self?.output(Data("\r\n[process exited]\r\n".utf8))
+                    await self?.output(Data(("\r\n" + L10n.text("[process exited]") + "\r\n").utf8))
                 }
             } catch {
-                output(Data("Failed to open shell: \(error.localizedDescription)\r\n".utf8))
+                output(Data((L10n.format("Failed to open shell: %@", error.localizedDescription) + "\r\n").utf8))
             }
         }
     }
@@ -155,16 +155,20 @@ private final class WeakMessageHandler: NSObject, WKScriptMessageHandler {
 struct XtermView: UIViewRepresentable {
     let session: TerminalSession
 
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.userContentController.add(WeakMessageHandler(session), name: "dsh")
+        configuration.ignoresViewportScaleLimits = false
+        configuration.defaultWebpagePreferences.allowsContentJavaScript = true
         let webView = WKWebView(frame: .zero, configuration: configuration)
-        webView.isOpaque = false
-        webView.backgroundColor = UIColor(red: 0.118, green: 0.122, blue: 0.133, alpha: 1)
+        WebViewChrome.configure(webView, zoomLock: context.coordinator.zoomLock)
+        webView.backgroundColor = WebViewChrome.darkBackground
+        webView.scrollView.backgroundColor = WebViewChrome.darkBackground
         webView.scrollView.isScrollEnabled = false
-        if #available(iOS 16.4, *) {
-            webView.isInspectable = true
-        }
         session.webView = webView
         if let directory = Bundle.main.url(forResource: "terminal", withExtension: nil) {
             webView.loadFileURL(directory.appendingPathComponent("index.html"), allowingReadAccessTo: directory)
@@ -172,5 +176,11 @@ struct XtermView: UIViewRepresentable {
         return webView
     }
 
-    func updateUIView(_ webView: WKWebView, context: Context) {}
+    func updateUIView(_ webView: WKWebView, context: Context) {
+        WebViewChrome.disableDoubleTapZoom(on: webView.scrollView)
+    }
+
+    final class Coordinator {
+        let zoomLock = ZoomLockDelegate()
+    }
 }

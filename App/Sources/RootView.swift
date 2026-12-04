@@ -1,43 +1,154 @@
 import SwiftUI
+import UIKit
 
 struct RootView: View {
     @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var language: LanguageSettings
+    @State private var showAppMenu = false
+
+    private var sheetVisible: Bool {
+        model.showTerminal || model.showLog || model.showSettings
+    }
 
     var body: some View {
-        ZStack(alignment: .topTrailing) {
+        ZStack {
             switch model.phase {
             case let .ready(url):
-                WebAppView(url: url)
-                    .ignoresSafeArea(.container, edges: .bottom)
+                WebAppView(
+                    url: url,
+                    onAppMenu: { showAppMenu = true },
+                    localeBootstrap: language.language.webBootstrap
+                )
+                .ignoresSafeArea()
             default:
                 SetupView()
             }
-            DraggableMenuButton()
+
+            if language.showOverflowButton && !sheetVisible {
+                DraggableMenuButton()
+                    .padding(.trailing, 12)
+                    .padding(.bottom, 12)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+            }
+        }
+        .background(MenuGestureCatcher(enabled: !sheetVisible) { showAppMenu = true })
+        .confirmationDialog("DSH menu", isPresented: $showAppMenu, titleVisibility: .visible) {
+            Button("Terminal") { model.showTerminal = true }
+                .disabled(model.runtime == nil)
+            Button("Linux / dsh log") { model.showLog = true }
+            Button("Restart dsh") { model.restartServer() }
+                .disabled(model.runtime == nil)
+            Button("Settings") { model.showSettings = true }
+            Button("Cancel", role: .cancel) {}
         }
         .sheet(isPresented: $model.showTerminal) {
             TerminalScreen()
                 .environmentObject(model)
+                .environment(\.locale, language.language.resolved)
         }
         .sheet(isPresented: $model.showLog) {
             LogScreen()
                 .environmentObject(model)
+                .environment(\.locale, language.language.resolved)
         }
         .sheet(isPresented: $model.showSettings) {
             SettingsScreen()
                 .environmentObject(model)
+                .environmentObject(language)
+                .environment(\.locale, language.language.resolved)
         }
+        .alert("How to open the menu", isPresented: hintBinding) {
+            Button("Got it", role: .cancel) {
+                language.didShowGestureHint = true
+            }
+        } message: {
+            Text("Swipe down with three fingers, or press and hold with two fingers, to open Terminal, logs, and Settings.")
+        }
+    }
+
+    private var hintBinding: Binding<Bool> {
+        Binding(
+            get: { !language.didShowGestureHint },
+            set: { if !$0 { language.didShowGestureHint = true } }
+        )
     }
 }
 
-/// The floating menu button can be dragged anywhere so it never hides part of the web UI.
+/// Adds a three-finger swipe down and a two-finger long-press on the window,
+/// recognized simultaneously with the WKWebView's own gestures.
+struct MenuGestureCatcher: UIViewControllerRepresentable {
+    var enabled: Bool
+    var onMenu: () -> Void
+
+    func makeUIViewController(context: Context) -> MenuGestureController {
+        let controller = MenuGestureController()
+        controller.onMenu = onMenu
+        controller.enabled = enabled
+        return controller
+    }
+
+    func updateUIViewController(_ controller: MenuGestureController, context: Context) {
+        controller.onMenu = onMenu
+        controller.enabled = enabled
+    }
+}
+
+final class MenuGestureController: UIViewController, UIGestureRecognizerDelegate {
+    var onMenu: () -> Void = {}
+    var enabled = true
+    private var attached = false
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        attach(to: view.window ?? view)
+    }
+
+    private func attach(to host: UIView) {
+        guard !attached else { return }
+        attached = true
+        view.isUserInteractionEnabled = false
+        view.backgroundColor = .clear
+
+        let swipe = UISwipeGestureRecognizer(target: self, action: #selector(fire))
+        swipe.numberOfTouchesRequired = 3
+        swipe.direction = .down
+        swipe.delegate = self
+        swipe.cancelsTouchesInView = false
+        host.addGestureRecognizer(swipe)
+
+        let press = UILongPressGestureRecognizer(target: self, action: #selector(firePress(_:)))
+        press.numberOfTouchesRequired = 2
+        press.minimumPressDuration = 0.5
+        press.allowableMovement = 16
+        press.delegate = self
+        press.cancelsTouchesInView = false
+        host.addGestureRecognizer(press)
+    }
+
+    @objc private func fire() {
+        guard enabled else { return }
+        onMenu()
+    }
+
+    @objc private func firePress(_ recognizer: UILongPressGestureRecognizer) {
+        guard enabled, recognizer.state == .began else { return }
+        onMenu()
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+        true
+    }
+}
+
+/// Optional overflow button (off by default). Lives in the bottom-right, above the home indicator.
 struct DraggableMenuButton: View {
-    @AppStorage("menuOffsetX") private var storedX: Double = -8
-    @AppStorage("menuOffsetY") private var storedY: Double = 2
+    @AppStorage("overflowOffsetX") private var storedX: Double = 0
+    @AppStorage("overflowOffsetY") private var storedY: Double = 0
     @GestureState private var drag: CGSize = .zero
 
     var body: some View {
         ControlMenu()
-            .opacity(0.85)
+            .opacity(0.9)
             .offset(x: storedX + drag.width, y: storedY + drag.height)
             .simultaneousGesture(
                 DragGesture(minimumDistance: 8)
@@ -52,7 +163,6 @@ struct DraggableMenuButton: View {
     }
 }
 
-/// Small floating menu for the native pieces that the desktop shell provides outside the web UI.
 struct ControlMenu: View {
     @EnvironmentObject private var model: AppModel
 
@@ -82,10 +192,10 @@ struct ControlMenu: View {
             }
         } label: {
             Image(systemName: "ellipsis.circle.fill")
-                .font(.system(size: 22))
+                .font(.system(size: 28))
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(.secondary)
-                .padding(6)
+                .padding(10)
                 .contentShape(Rectangle())
         }
         .accessibilityLabel("DSH menu")
@@ -134,10 +244,10 @@ struct SetupView: View {
             VStack(spacing: 8) {
                 if let total, total > 0 {
                     ProgressView(value: Double(received), total: Double(total))
-                    Text("Downloading Linux image \(format(received)) / \(format(total))")
+                    Text(L10n.format("Downloading Linux image %@ / %@", format(received), format(total)))
                 } else {
                     ProgressView()
-                    Text("Downloading Linux image \(format(received))")
+                    Text(L10n.format("Downloading Linux image %@", format(received)))
                 }
                 Text("First launch only. Keep the app open.")
                     .font(.footnote)
@@ -146,7 +256,7 @@ struct SetupView: View {
         case let .extracting(fraction):
             VStack(spacing: 8) {
                 ProgressView(value: fraction)
-                Text("Installing Linux image \(Int(fraction * 100))%")
+                Text(L10n.format("Installing Linux image %d%%", Int(fraction * 100)))
             }
         case .booting:
             ProgressView("Starting Linux…")
@@ -177,7 +287,7 @@ struct LogScreen: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationView {
+        NavigationStack {
             ScrollViewReader { proxy in
                 ScrollView {
                     Text(ServerOutput.stripANSI(model.log))
@@ -193,7 +303,7 @@ struct LogScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                    Button("Close") { dismiss() }
                 }
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button {
@@ -201,22 +311,41 @@ struct LogScreen: View {
                     } label: {
                         Image(systemName: "doc.on.doc")
                     }
+                    .accessibilityLabel("Copy")
                 }
             }
         }
-        .navigationViewStyle(.stack)
+        .presentationDragIndicator(.visible)
+        .interactiveDismissDisabled(false)
     }
 }
 
 struct SettingsScreen: View {
     @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var language: LanguageSettings
     @Environment(\.dismiss) private var dismiss
     @AppStorage("rootfsURL") private var rootfsURL = ""
     @State private var confirmReset = false
 
     var body: some View {
-        NavigationView {
+        NavigationStack {
             Form {
+                Section("Language") {
+                    Picker("Language", selection: $language.language) {
+                        ForEach(AppLanguage.allCases) { option in
+                            Text(LocalizedStringKey(option.titleKey)).tag(option)
+                        }
+                    }
+                    Text("The web UI follows this language when DeepSeek Harness has a matching translation. Vietnamese uses English for any string not yet translated.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                Section("Menu") {
+                    Toggle("Show ⋯ button", isOn: $language.showOverflowButton)
+                    Text("The button is hidden by default. Swipe down with three fingers, or press and hold with two fingers, to open the menu.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
                 Section("Linux image") {
                     TextField(Config.defaultRootfsURL.absoluteString, text: $rootfsURL)
                         .textInputAutocapitalization(.never)
@@ -231,7 +360,7 @@ struct SettingsScreen: View {
                 }
                 Section("Runtime") {
                     LabeledContent("JIT", value: JITSupport.statusDescription)
-                    LabeledContent("Image installed", value: model.isImageInstalled ? "Yes" : "No")
+                    LabeledContent("Image installed", value: model.isImageInstalled ? L10n.text("Yes") : L10n.text("No"))
                     LabeledContent("Web port", value: String(Config.webPort))
                 }
                 Section("About") {
@@ -244,7 +373,7 @@ struct SettingsScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                    Button("Close") { dismiss() }
                 }
             }
             .confirmationDialog("Delete the Linux image and all files inside it?", isPresented: $confirmReset, titleVisibility: .visible) {
@@ -252,8 +381,10 @@ struct SettingsScreen: View {
                     dismiss()
                     model.resetImage()
                 }
+                Button("Cancel", role: .cancel) {}
             }
         }
-        .navigationViewStyle(.stack)
+        .presentationDragIndicator(.visible)
+        .interactiveDismissDisabled(false)
     }
 }

@@ -1,5 +1,6 @@
 name: DSH
 options:
+  developmentLanguage: en
   bundleIdPrefix: io.github.nekoruki04
   deploymentTarget:
     iOS: "16.0"
@@ -14,6 +15,7 @@ targets:
     platform: iOS
     sources:
       - path: App/Sources
+      - path: App/Localizable.xcstrings
       - path: App/Assets.xcassets
       - path: App/Resources/terminal
         type: folder

@@ -5,7 +5,7 @@ Everything runs **on the device**, with no remote desktop. A real ARM64 Linux VM
 ([SwiptermKit](https://github.com/swipt-automation/SwiptermKit)) runs `dsh web`, and the app shows the
 **same web UI the desktop app (Electron) renders**, plus a native root terminal.
 
-> ⚠️ Early milestone (M1). Builds come from CI and **have not been tested on a real device yet**.
+> ⚠️ Early milestone (M1). Nightly builds come from CI. Please re-test on a real device after each nightly — VM boot, Sign in, rotation, and iPad have not been fully verified.
 
 ## How it works / Cách hoạt động
 
@@ -21,7 +21,17 @@ iOS app (SwiftUI)
    `Linux image` workflow and published in the `rootfs-latest` release). It then builds an ext4 disk.
 2. It boots the VM with SwiptermKit's built-in kernel, starts `dsh web` and reads the tokenized URL.
 3. SwiptermKit mirrors guest `127.0.0.1:3080` to the device's loopback, and the WebView opens it.
-4. The ⋯ menu gives you: Terminal, logs, Restart dsh, Settings (image URL, reinstall).
+4. Open the app menu with a **three-finger swipe down** or a **two-finger long-press** (Terminal, Linux/dsh log, Restart dsh, Settings). The ⋯ button is hidden by default; turn it on in Settings if you want it at the bottom-right, above the home indicator.
+
+## iOS shell / Giao diện native
+
+The web UI is pinned edge-to-edge (`viewport-fit=cover`, safe-area padding inside the page). Pinch, double-tap zoom, and whole-page rubber-band scrolling are disabled so it feels like a native app, including when the keyboard is open. Portrait, landscape, iPhone, and iPad are supported.
+
+The native shell (menus, settings, setup, errors, first-launch hint) is English and Vietnamese: it follows the device language, or the override in Settings. Default Vietnamese when the phone is set to Vietnamese.
+
+The official dsh web UI ships `en`, `zh`, `ja`, `es`, `fr`, `de`, `ru`, and `pt`. This app injects the official `__DSH_LOCALE__` bridge so the web UI follows the same language choice when a matching pack is registered. Vietnamese is not a built-in dsh language yet, so untranslated web strings stay in English.
+
+Sign in opens a child browser sheet (`window.open` / `about:blank` then the DeepSeek authorize URL) instead of replacing the main UI.
 
 ## Downloads / Tải về
 
@@ -52,7 +62,7 @@ Local (macOS): `brew install xcodegen && xcodegen generate && open DSH.xcodeproj
 - iOS without JIT: the VM runs in SwiptermKit's interpreter, so it's slow (first `dsh web` start can take minutes).
 - iOS freezes the VM when the app goes to the background.
 - RAM: VM + Node needs a lot of memory. A free Apple ID may strip `increased-memory-limit`.
-- The web UI is designed for desktop screens; iPad works better than iPhone.
+- The official web UI is still a desktop layout; this port makes it fill the screen and disables page zoom/bounce, but some panels remain cramped on a small iPhone.
 
 ## License
 

@@ -44,9 +44,12 @@ enum AppError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case let .http(code): "Download failed (HTTP \(code))."
-        case .notRunning: "Linux is not running."
-        case let .serverExited(reason): "dsh exited: \(reason)"
+        case let .http(code):
+            L10n.format("Download failed (HTTP %d).", code)
+        case .notRunning:
+            L10n.text("Linux is not running.")
+        case let .serverExited(reason):
+            L10n.format("dsh exited: %@", reason)
         }
     }
 }

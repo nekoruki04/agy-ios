@@ -5,6 +5,7 @@ import SwiftUI
 @main
 struct DSHApp: App {
     @StateObject private var model = AppModel()
+    @StateObject private var language = LanguageSettings()
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -15,6 +16,8 @@ struct DSHApp: App {
         WindowGroup {
             RootView()
                 .environmentObject(model)
+                .environmentObject(language)
+                .environment(\.locale, language.language.resolved)
                 .task { await model.start() }
         }
         .onChange(of: scenePhase) { phase in

@@ -16,9 +16,9 @@ enum JITSupport {
 
     static var statusDescription: String {
         if LinuxRuntime.isJITPrepared {
-            return "Enabled"
+            return L10n.text("Enabled")
         }
-        return isCodeSigningDebugged ? "Debugged (not prepared)" : "Off (interpreter)"
+        return isCodeSigningDebugged ? L10n.text("Debugged (not prepared)") : L10n.text("Off (interpreter)")
     }
 
     static func enableUnsandboxedJITIfPossible() {

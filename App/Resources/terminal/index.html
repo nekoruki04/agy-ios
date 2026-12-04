@@ -2,11 +2,37 @@
 <html>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="stylesheet" href="xterm.css">
 <style>
-  html, body { margin: 0; padding: 0; height: 100%; background: #1e1f22; overflow: hidden; }
-  #term { position: absolute; inset: 0; padding: 4px; padding-bottom: env(safe-area-inset-bottom); }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: var(--dsh-ios-vh, 100dvh);
+    max-height: var(--dsh-ios-vh, 100dvh);
+    background: #151517;
+    overflow: hidden;
+    overscroll-behavior: none;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+  }
+  #term {
+    position: absolute;
+    inset: 0;
+    padding: 4px;
+    padding-left: calc(4px + env(safe-area-inset-left, 0px));
+    padding-right: calc(4px + env(safe-area-inset-right, 0px));
+    padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+  }
+  .xterm, .xterm textarea {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  .xterm textarea { font-size: 16px !important; }
 </style>
 <script src="xterm.js"></script>
 <script src="addon-fit.js"></script>
@@ -14,22 +40,46 @@
 <body>
 <div id="term"></div>
 <script>
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((type) => {
+    document.addEventListener(type, (e) => e.preventDefault(), { capture: true, passive: false });
+  });
+  const applyViewport = () => {
+    const vv = window.visualViewport;
+    const height = vv ? vv.height : window.innerHeight;
+    const offsetTop = vv ? vv.offsetTop : 0;
+    document.documentElement.style.setProperty('--dsh-ios-vh', height + 'px');
+    document.documentElement.style.position = 'fixed';
+    document.documentElement.style.left = '0';
+    document.documentElement.style.right = '0';
+    document.documentElement.style.top = offsetTop + 'px';
+    document.documentElement.style.height = height + 'px';
+    if (typeof window.scrollTo === 'function') window.scrollTo(0, 0);
+    if (window.fitAddon) window.fitAddon.fit();
+  };
+  window.addEventListener('resize', applyViewport);
+  window.addEventListener('orientationchange', () => { setTimeout(applyViewport, 50); setTimeout(applyViewport, 300); });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', applyViewport);
+    window.visualViewport.addEventListener('scroll', applyViewport);
+  }
+  applyViewport();
+
   const post = (msg) => window.webkit.messageHandlers.dsh.postMessage(msg);
   const term = new Terminal({
     fontFamily: 'Menlo, monospace',
     fontSize: 13,
     cursorBlink: true,
     scrollback: 5000,
-    theme: { background: '#1e1f22' }
+    theme: { background: '#151517' }
   });
   const fit = new FitAddon.FitAddon();
+  window.fitAddon = fit;
   term.loadAddon(fit);
   term.open(document.getElementById('term'));
   fit.fit();
   term.onData((data) => post({ type: 'input', data }));
   term.onBinary((data) => post({ type: 'binary', data }));
   term.onResize(({ cols, rows }) => post({ type: 'resize', cols, rows }));
-  window.addEventListener('resize', () => fit.fit());
   window.dshWrite = (b64) => {
     const bin = atob(b64);
     const bytes = new Uint8Array(bin.length);

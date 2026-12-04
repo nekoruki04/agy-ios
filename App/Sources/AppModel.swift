@@ -53,7 +53,7 @@ final class AppModel: ObservableObject {
             try await bootIfNeeded()
             try await startServer()
         } catch is CancellationError {
-            phase = .failed("Cancelled")
+            phase = .failed(L10n.text("Cancelled"))
         } catch {
             appendLog("\n[dsh-ios] ERROR: \(error.localizedDescription)\n")
             phase = .failed(error.localizedDescription)
@@ -175,7 +175,7 @@ final class AppModel: ObservableObject {
         serverProcess = nil
         serverTerminal = nil
         if case .ready = phase {
-            phase = .failed("Linux halted")
+            phase = .failed(L10n.text("Linux halted"))
         }
     }
 
