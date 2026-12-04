@@ -7,7 +7,46 @@ Forked from [DSH for iOS](https://github.com/nekoruki04/deepseek-harness-ios).
 
 > ⚠️ Early nightly. Using the Antigravity CLI this way (a hub on a phone) is not an officially supported
 > setup; you accept Google's [Antigravity terms](https://antigravity.google/terms) when the app installs `agy`.
-> Please re-test the home-screen name and icon, and the hub layout around the notch and home indicator, after this build.
+> This project is unofficial and not affiliated with or endorsed by Google.
+
+## Screenshots / Ảnh chụp màn hình
+
+Tested on a real iPhone (Dynamic Island, portrait). The shots show the official Antigravity hub UI
+running on-device for personal use — this app is unofficial and not affiliated with Google.
+The agent can even install [Theos](https://theos.dev) inside the Linux VM and **build iOS `.deb` packages on the phone**.
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/screenshots/01-hub-home.png" alt="Hub home with Plugins, sessions, and the composer" />
+      <br/><em>Màn hình chính — Plugins, danh sách phiên, ô chat<br/>Hub home — Plugins, sessions, and composer</em>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/screenshots/02-folder-picker.png" alt="Folder picker at /root/ showing the workspace directory" />
+      <br/><em>Chọn thư mục <code>/root/</code>, có <code>workspace</code><br/>Folder picker at <code>/root/</code>, with <code>workspace</code></em>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/screenshots/03-general-settings.png" alt="General settings: layout, permissions, input box" />
+      <br/><em>Cài đặt General<br/>General settings</em>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/screenshots/04-customizations.png" alt="Customizations marketplace with Firebase and Google Workspace" />
+      <br/><em>Marketplace tùy biến — Firebase, Google Workspace<br/>Customizations marketplace — Firebase, Google Workspace</em>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/screenshots/05-installing-theos.png" alt="Agent installing Theos in the on-device Linux VM" />
+      <br/><em>Agent đang cài Theos trong máy ảo Linux<br/>Agent installing Theos in the Linux VM</em>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/screenshots/06-building-deb.png" alt="Agent building an iOS .deb package with Theos on the device" />
+      <br/><em>Agent dựng gói <code>.deb</code> iOS bằng Theos ngay trên máy<br/>Agent building an iOS <code>.deb</code> with Theos on-device</em>
+    </td>
+  </tr>
+</table>
 
 ## No Google software in this repo / Không kèm phần mềm Google
 
