@@ -613,28 +613,6 @@
       },
       "comment": ""
     },
-    "AGY menu": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Menu AGY"
-          }
-        }
-      },
-      "comment": ""
-    },
-    "AGY": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AGY"
-          }
-        }
-      },
-      "comment": ""
-    },
     "Starting agy…": {
       "localizations": {
         "vi": {
@@ -883,6 +861,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nếu AGY vẫn yêu cầu đăng nhập, hãy thử đăng nhập bằng mã: Google sẽ hiện một mã để bạn dán vào AGY."
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Antigravity menu": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menu Antigravity"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Antigravity": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antigravity"
           }
         }
       },

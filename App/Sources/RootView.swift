@@ -34,7 +34,7 @@ struct RootView: View {
         }
         .background(MenuGestureCatcher(enabled: !sheetVisible) { showAppMenu = true })
         .authHandoff()
-        .confirmationDialog("AGY menu", isPresented: $showAppMenu, titleVisibility: .visible) {
+        .confirmationDialog("Antigravity menu", isPresented: $showAppMenu, titleVisibility: .visible) {
             Button("Terminal") { model.showTerminal = true }
                 .disabled(model.runtime == nil)
             Button("Linux / agy log") { model.showLog = true }
@@ -210,7 +210,7 @@ struct ControlMenu: View {
                 .padding(10)
                 .contentShape(Rectangle())
         }
-        .accessibilityLabel("AGY menu")
+        .accessibilityLabel("Antigravity menu")
     }
 }
 
@@ -225,7 +225,7 @@ struct SetupView: View {
                 .scaledToFit()
                 .frame(width: 96, height: 96)
                 .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-            Text("AGY")
+            Text("Antigravity")
                 .font(.title2.weight(.semibold))
             status
                 .frame(maxWidth: 360)

@@ -1,13 +1,13 @@
-# AGY — Antigravity CLI hub on iPhone/iPad (unofficial)
+# Antigravity for iOS (unofficial)
 
-**Không chính thức, không liên kết với Google.** AGY runs the Antigravity CLI's own web UI
+**Không chính thức, không liên kết với Google.** For personal use the app is displayed as **Antigravity** and uses the official app icon. AGY runs the Antigravity CLI's own web UI
 (`agy --hub`) **on the device**: a real ARM64 Linux VM ([SwiptermKit](https://github.com/swipt-automation/SwiptermKit))
 runs `agy`, and the app shows the hub UI full-screen in a WKWebView, plus a native root terminal.
 Forked from [DSH for iOS](https://github.com/nekoruki04/deepseek-harness-ios).
 
-> ⚠️ Early nightly. Built by CI and **not tested on a real device yet**. Using the Antigravity CLI this way
-> (a hub on a phone) is not an officially supported setup; you accept Google's
-> [Antigravity terms](https://antigravity.google/terms) when the app installs `agy`.
+> ⚠️ Early nightly. Using the Antigravity CLI this way (a hub on a phone) is not an officially supported
+> setup; you accept Google's [Antigravity terms](https://antigravity.google/terms) when the app installs `agy`.
+> Please re-test the home-screen name and icon, and the hub layout around the notch and home indicator, after this build.
 
 ## No Google software in this repo / Không kèm phần mềm Google
 
@@ -52,6 +52,10 @@ iOS app (SwiftUI)
 
 UI strings: English + Tiếng Việt (follows the device language or the Settings override).
 The Antigravity hub UI itself is Google's and uses its own languages.
+
+The hub is pinned edge-to-edge (`viewport-fit=cover`). Safe-area padding is applied to the
+hub's root container, not to `body`, and `html`/`body` are never `position: fixed` (that
+broke `position: fixed` popovers in DSH). Keyboard height follows `visualViewport`.
 
 ## Downloads / Tải về
 

@@ -1,10 +1,13 @@
 import UIKit
 import WebKit
 
-/// Shared WKWebView setup so the dsh UI (and the terminal) feel like a native app:
-/// edge-to-edge, no bounce, no pinch/double-tap zoom, theme-colored chrome, safe-area padding in CSS.
+/// Shared WKWebView setup so the Antigravity hub UI (and the terminal) feel like a native app:
+/// edge-to-edge, viewport-fit=cover, no bounce/zoom, theme-colored chrome.
+/// Safe-area padding is applied to the hub's root container, never to `body`, and
+/// `html`/`body` are never position:fixed or transformed (that made position:fixed
+/// popovers jump to the corners in DSH).
 enum WebViewChrome {
-    /// Official dsh boot canvas (`packages/client/ui-theme` LIGHT_BACKGROUND / DARK_BACKGROUND).
+    /// Fallback canvas while the hub paints (light / a near-black used by the desktop app).
     static let lightBackground = UIColor.white
     static let darkBackground = UIColor(red: 21 / 255, green: 21 / 255, blue: 23 / 255, alpha: 1) // #151517
 
@@ -90,7 +93,7 @@ enum WebViewChrome {
           };
 
           function ensureViewport() {
-            var content = 'width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover';
+            var content = 'width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content';
             var metas = document.querySelectorAll('meta[name="viewport"]');
             if (metas.length === 0) {
               var meta = document.createElement('meta');
@@ -102,33 +105,81 @@ enum WebViewChrome {
             }
           }
 
+          function findAppRoot() {
+            var marked = document.querySelector('[data-agy-ios-root]');
+            if (marked) return marked;
+            var ids = ['root', 'app', '__next', '__nuxt', 'hub', 'hub-root', 'workspace', 'workbench', 'main'];
+            for (var i = 0; i < ids.length; i++) {
+              var el = document.getElementById(ids[i]);
+              if (el && el.parentElement === document.body) return el;
+            }
+            if (!document.body) return null;
+            var best = null, bestArea = 0;
+            var kids = document.body.children;
+            for (var i = 0; i < kids.length; i++) {
+              var node = kids[i];
+              var tag = node.tagName;
+              if (!tag) continue;
+              if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'LINK' || tag === 'META' || tag === 'NOSCRIPT' || tag === 'TEMPLATE') continue;
+              if (node.id === 'agy-ios-chrome') continue;
+              var vis = window.getComputedStyle(node);
+              if (vis.display === 'none' || vis.visibility === 'hidden') continue;
+              var r = node.getBoundingClientRect();
+              var w = r.width || node.offsetWidth || 0;
+              var h = r.height || node.offsetHeight || 0;
+              var area = w * h;
+              if (area < 1) continue;
+              if (area > bestArea) { bestArea = area; best = node; }
+            }
+            return best;
+          }
+
+          function markAppRoot() {
+            var el = findAppRoot();
+            if (!el) return;
+            if (!el.hasAttribute('data-agy-ios-root')) el.setAttribute('data-agy-ios-root', '');
+          }
+
           function ensureStyle() {
-            var style = document.getElementById('dsh-ios-chrome');
+            var style = document.getElementById('agy-ios-chrome');
             if (!style) {
               style = document.createElement('style');
-              style.id = 'dsh-ios-chrome';
+              style.id = 'agy-ios-chrome';
               (document.head || document.documentElement).appendChild(style);
             }
             style.textContent = `
               html, body {
                 margin: 0 !important;
                 width: 100% !important;
-                height: var(--dsh-ios-vh, 100dvh) !important;
-                max-height: var(--dsh-ios-vh, 100dvh) !important;
+                min-width: 100% !important;
+                height: 100% !important;
+                min-height: 100dvh !important;
                 overflow: hidden !important;
                 overscroll-behavior: none !important;
                 -webkit-text-size-adjust: 100%;
                 -webkit-tap-highlight-color: transparent;
                 touch-action: manipulation;
+                position: static !important;
+                transform: none !important;
+                filter: none !important;
+                contain: none !important;
               }
               html {
-                background-color: var(--dsh-boot-bg, Canvas);
+                background-color: var(--agy-boot-bg, Canvas);
               }
-              body {
+              /* Pad the app shell, not body. In-flow headers/toolbars/inputs
+                 clear the notch and home indicator. Never create a containing
+                 block on html/body: menus and dialogs use position:fixed
+                 against the layout viewport. */
+              [data-agy-ios-root] {
                 box-sizing: border-box !important;
+                height: 100% !important;
+                max-height: 100% !important;
+                min-height: 100% !important;
+                overflow: hidden !important;
                 padding-top: env(safe-area-inset-top, 0px) !important;
                 padding-right: env(safe-area-inset-right, 0px) !important;
-                padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+                padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--agy-ios-keyboard-inset, 0px)) !important;
                 padding-left: env(safe-area-inset-left, 0px) !important;
               }
               input, textarea, select, [contenteditable], [contenteditable="true"],
@@ -147,32 +198,44 @@ enum WebViewChrome {
             var vv = window.visualViewport;
             var height = vv ? vv.height : window.innerHeight;
             var offsetTop = vv ? vv.offsetTop : 0;
+            var keyboard = Math.max(0, (window.innerHeight || height) - height - offsetTop);
             var root = document.documentElement;
-            root.style.setProperty('--dsh-ios-vh', height + 'px');
-            if (root.style.position !== 'fixed') {
-              root.style.position = 'fixed';
-              root.style.left = '0';
-              root.style.right = '0';
-            }
-            root.style.top = offsetTop + 'px';
-            root.style.height = height + 'px';
-            root.style.width = '100%';
+            // Only publish metrics. Never position/transform/resize html or body:
+            // menus and dialogs use position:fixed (and CSS anchor()) against
+            // the layout viewport, which breaks if the document element is fixed.
+            root.style.setProperty('--agy-ios-vh', height + 'px');
+            root.style.setProperty('--agy-ios-keyboard-inset', keyboard + 'px');
+            root.style.removeProperty('position');
+            root.style.removeProperty('top');
+            root.style.removeProperty('left');
+            root.style.removeProperty('right');
+            root.style.removeProperty('width');
+            root.style.removeProperty('height');
+            root.style.removeProperty('transform');
             if (document.body) {
-              document.body.style.height = height + 'px';
-              document.body.style.maxHeight = height + 'px';
+              document.body.style.removeProperty('position');
+              document.body.style.removeProperty('height');
+              document.body.style.removeProperty('max-height');
+              document.body.style.removeProperty('transform');
             }
+            markAppRoot();
             if (typeof window.scrollTo === 'function') window.scrollTo(0, 0);
           }
 
-          function reportTheme() {
+                    function reportTheme() {
             try {
               var body = document.body;
               if (!body) return;
               var cs = window.getComputedStyle(body);
+              var rootEl = document.documentElement;
               var dark = body.hasAttribute('data-ds-dark-theme')
+                || body.classList.contains('dark')
+                || rootEl.classList.contains('dark')
                 || (cs.colorScheme && cs.colorScheme.indexOf('dark') !== -1)
-                || document.documentElement.getAttribute('data-ds-theme-source') === 'dark';
-              if (!body.hasAttribute('data-ds-dark-theme') && !cs.colorScheme) {
+                || rootEl.getAttribute('data-ds-theme-source') === 'dark'
+                || rootEl.getAttribute('data-theme') === 'dark'
+                || body.getAttribute('data-theme') === 'dark';
+              if (!dark && !cs.colorScheme && !body.classList.contains('light') && !rootEl.classList.contains('light')) {
                 dark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
               }
               if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.dshChrome) {
@@ -200,12 +263,14 @@ enum WebViewChrome {
 
           ensureViewport();
           ensureStyle();
+          markAppRoot();
           applyVisualViewport();
           installZoomBlock();
 
           document.addEventListener('DOMContentLoaded', function () {
             ensureViewport();
             ensureStyle();
+            markAppRoot();
             applyVisualViewport();
             reportTheme();
           });
@@ -225,11 +290,15 @@ enum WebViewChrome {
           if (window.matchMedia) {
             try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', reportTheme); } catch (e) {}
           }
-          var themeObserver = new MutationObserver(reportTheme);
+          var themeObserver = new MutationObserver(function () {
+            markAppRoot();
+            reportTheme();
+          });
           function watchTheme() {
             if (document.body) {
-              themeObserver.observe(document.body, { attributes: true, attributeFilter: ['data-ds-dark-theme', 'style', 'class'] });
+              themeObserver.observe(document.body, { attributes: true, childList: true, subtree: false, attributeFilter: ['data-ds-dark-theme', 'style', 'class', 'data-theme'] });
               themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-ds-theme-source', 'style', 'class', 'data-theme'] });
+              markAppRoot();
               reportTheme();
             } else {
               setTimeout(watchTheme, 50);

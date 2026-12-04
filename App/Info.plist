@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>AGY</string>
+	<string>Antigravity</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -54,11 +54,11 @@
 		<true/>
 	</dict>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>AGY uses the microphone for voice input when you enable it.</string>
+	<string>Antigravity uses the microphone for voice input when you enable it.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>AGY uses the camera when you attach a photo.</string>
+	<string>Antigravity uses the camera when you attach a photo.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>AGY reads photos you choose to attach.</string>
+	<string>Antigravity reads photos you choose to attach.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

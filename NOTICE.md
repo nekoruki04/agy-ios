@@ -1,7 +1,7 @@
 # Notices / Ghi công
 
-This project ("agy-ios", displayed as **AGY**) is an **unofficial** iOS launcher for the
-Antigravity CLI hub (`agy --hub`). It is **not affiliated with, endorsed by, or sponsored by Google**,
+This project ("agy-ios", displayed as **Antigravity**) is an **unofficial** iOS launcher for the
+Antigravity CLI hub (`agy --hub`), for personal use. It is **not affiliated with, endorsed by, or sponsored by Google**,
 and it is not affiliated with the Swipterm authors.
 
 Copyright (C) 2026 nekoruki04. Licensed under the **GNU General Public License v3.0 or later** (see `LICENSE`).
@@ -13,7 +13,12 @@ binaries or Google code**. On first launch, the app runs Google's official insta
 (`https://antigravity.google/cli/install.sh`) inside the on-device Linux VM, which downloads the
 Antigravity CLI directly from Google. Your use of the Antigravity CLI is governed by Google's terms
 (https://antigravity.google/terms). "Google", "Gemini" and "Antigravity" are trademarks of Google LLC;
-they are used here only to describe compatibility. The app icon is original and uses no Google logo.
+they are used here only to describe compatibility. The on-device display name
+and app icon match the official Antigravity app for personal use (the same
+approach as DSH). The icon is cropped from `/icon.png` in the official Linux
+arm64 app package (`Antigravity.tar.gz` / `app.asar`, v2.38.0); see
+`scripts/make-app-icon.py`. The icon is used at build time only — this
+repository does not redistribute the official Linux package or the Antigravity CLI.
 
 This app does not read, copy or export agy's credentials or tokens, does not proxy agy's model
 access for other clients, and does not change the WebView user agent. Google sign-in is opened in

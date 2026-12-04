@@ -463,7 +463,7 @@ final class WebPopupController: UIViewController, WKNavigationDelegate, WKUIDele
     init(configuration: WKWebViewConfiguration, localeBootstrap: (languages: [String], preference: String?), isDark: Bool) {
         self.isDark = isDark
         // Reuse the configuration WebKit created for the new window (cookies, process).
-        if !configuration.userContentController.userScripts.contains(where: { $0.source.contains("dsh-ios-chrome") }) {
+        if !configuration.userContentController.userScripts.contains(where: { $0.source.contains("agy-ios-chrome") }) {
             configuration.userContentController.addUserScript(WebViewChrome.userScript(localeJSON: WebAppController.encodeLocale(localeBootstrap)))
         }
         webView = WKWebView(frame: .zero, configuration: configuration)

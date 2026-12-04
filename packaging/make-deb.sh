@@ -20,7 +20,7 @@ build() {
   size=$(du -sk "$stage$prefix" | cut -f1)
   cat > "$stage/DEBIAN/control" <<CONTROL
 Package: $PKG
-Name: AGY
+Name: Antigravity
 Version: $VERSION
 Architecture: $arch
 Maintainer: nekoruki04
