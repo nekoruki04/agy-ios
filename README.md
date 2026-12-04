@@ -31,8 +31,8 @@ The [Nightly release](../../releases/tag/nightly) has these files:
 |---|---|
 | `DSH.ipa` | Non-jailbreak: install with SideStore / AltStore / Sideloadly (free Apple ID, re-sign every 7 days) |
 | `DSH.tipa` | TrollStore (entitlements: no-sandbox, platform-application, get-task-allow → JIT on iOS < 26) |
-| `*_iphoneos-arm64.deb` | Jailbreak rootless (Dopamine 2/3), experimental |
-| `*_iphoneos-arm64e.deb` | Jailbreak roothide, experimental |
+| `DSH-rootless-iphoneos-arm64.deb` | Jailbreak rootless (Dopamine 2/3), experimental |
+| `DSH-roothide-iphoneos-arm64e.deb` | Jailbreak roothide, experimental |
 
 The Linux image (~450 MB download, ~1.8 GB installed) lives in the [rootfs-latest release](../../releases/tag/rootfs-latest).
 

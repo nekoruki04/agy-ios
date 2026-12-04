@@ -114,5 +114,8 @@ jobs:
         run: |
           set -eu
           gh release view nightly >/dev/null 2>&1 || gh release create nightly --prerelease --title "Nightly" --notes "Automated build from main. Untested on real devices." --target main
-          gh release upload nightly --clobber dl/DSH-sideload-ipa/DSH.ipa dl/DSH-trollstore-tipa/DSH.tipa dl/DSH-jailbreak-debs/*.deb
+          cp dl/DSH-jailbreak-debs/*_iphoneos-arm64.deb DSH-rootless-iphoneos-arm64.deb
+          cp dl/DSH-jailbreak-debs/*_iphoneos-arm64e.deb DSH-roothide-iphoneos-arm64e.deb
+          gh release upload nightly --clobber dl/DSH-sideload-ipa/DSH.ipa dl/DSH-trollstore-tipa/DSH.tipa DSH-rootless-iphoneos-arm64.deb DSH-roothide-iphoneos-arm64e.deb
+          for asset in $(gh release view nightly --json assets -q '.assets[].name' | grep '^io\.github\.nekoruki04\.dsh_' || true); do gh release delete-asset nightly "$asset" -y; done
           gh release edit nightly --notes "Automated build of ${GITHUB_SHA::7} (run ${{ github.run_number }}). Untested on real devices. Linux image: see the rootfs-latest release."
