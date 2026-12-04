@@ -14,6 +14,7 @@ final class AppModel: ObservableObject {
         case downloading(received: Int64, total: Int64?)
         case extracting(Double)
         case booting
+        case preparingFiles
         case installingAgy
         case startingServer
         case ready(URL)
@@ -25,6 +26,7 @@ final class AppModel: ObservableObject {
     @Published var showTerminal = false
     @Published var showLog = false
     @Published var showSettings = false
+    @Published private(set) var workspaceStatus: WorkspaceFiles.Status = .pending
     /// A sign-in URL agy asked us to open (`ANTIGRAVITY_OPEN_URL:` / `$BROWSER`).
     @Published var pendingAuthURL: URL?
     @Published private(set) var forwardedAuthPorts: Set<UInt16> = []
@@ -179,6 +181,18 @@ final class AppModel: ObservableObject {
         runtime = booted
         try await booted.waitReady(timeout: 15 * 60)
         appendLog("[agy-ios] Linux is ready.\n")
+        // Mount Documents/workspace at /root/workspace (agy-ios-start cds there) before the hub starts.
+        let status = await WorkspaceFiles.attach(
+            to: booted,
+            log: { [weak self] text in Task { @MainActor in self?.appendLog(text) } },
+            progress: { [weak self] status in
+                Task { @MainActor in
+                    self?.workspaceStatus = status
+                    if status == .migrating { self?.phase = .preparingFiles }
+                }
+            }
+        )
+        workspaceStatus = status
     }
 
     private func runtimeHalted(_ reason: LinuxRuntime.HaltReason) {

@@ -38,6 +38,8 @@ struct RootView: View {
             Button("Terminal") { model.showTerminal = true }
                 .disabled(model.runtime == nil)
             Button("Linux / agy log") { model.showLog = true }
+            Button("Open in Files") { WorkspaceFiles.openInFiles() }
+            Button("Import files…") { importFiles() }
             Button("Restart agy") { model.restartServer() }
                 .disabled(model.runtime == nil)
             Button("Sign in with a code") {
@@ -75,6 +77,15 @@ struct RootView: View {
             }
         } message: {
             Text("Swipe down with three fingers, or press and hold with two fingers, to open Terminal, logs, and Settings.")
+        }
+    }
+
+    private func importFiles() {
+        // Let the confirmation dialog finish dismissing before presenting the picker.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            WorkspaceImportPicker.shared.present { urls in
+                Task { _ = await WorkspaceFiles.importItems(urls) }
+            }
         }
     }
 
@@ -272,6 +283,8 @@ struct SetupView: View {
             }
         case .booting:
             ProgressView("Starting Linux…")
+        case .preparingFiles:
+            ProgressView("Preparing files…")
         case .installingAgy:
             VStack(spacing: 8) {
                 ProgressView()
@@ -353,6 +366,31 @@ struct SettingsScreen: View {
     @AppStorage("debugOverlay") private var debugOverlay = false
     @State private var apiKey = AgySettings.geminiAPIKey ?? ""
     @State private var confirmReset = false
+    @State private var importMessage: String?
+
+    private var filesStatusText: String {
+        switch model.workspaceStatus {
+        case .shared:
+            L10n.text("The Linux workspace (/root/workspace) is shared with the Files app: On My iPhone › Antigravity › workspace. You can view, copy, and edit files there. Files stay when you reinstall the Linux image.")
+        case .pending, .migrating:
+            L10n.text("The workspace folder is being prepared.")
+        case let .unavailable(reason):
+            L10n.format("The workspace could not be shared with Files (%@). It stays inside the Linux image.", reason)
+        }
+    }
+
+    private func importFiles() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            WorkspaceImportPicker.shared.present { urls in
+                Task {
+                    let result = await WorkspaceFiles.importItems(urls)
+                    importMessage = result.failed == 0
+                        ? L10n.format("Imported %d item(s) into the workspace.", result.copied)
+                        : L10n.format("Imported %d item(s); %d failed.", result.copied, result.failed)
+                }
+            }
+        }
+    }
 
     var body: some View {
         NavigationStack {
@@ -364,6 +402,24 @@ struct SettingsScreen: View {
                         }
                     }
                     Text("Applies to AGY's own screens and menus. The Antigravity UI uses its own language settings.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                Section("Files") {
+                    Button {
+                        WorkspaceFiles.openInFiles()
+                    } label: {
+                        Label("Open in Files", systemImage: "folder")
+                    }
+                    Button {
+                        importFiles()
+                    } label: {
+                        Label("Import files…", systemImage: "square.and.arrow.down")
+                    }
+                    if let importMessage {
+                        Text(importMessage).font(.footnote)
+                    }
+                    Text(filesStatusText)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -445,6 +501,8 @@ struct SettingsScreen: View {
                     model.resetImage()
                 }
                 Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("The Linux disk is deleted. Your Files app workspace (On My iPhone › Antigravity › workspace) is kept.")
             }
         }
         .presentationDragIndicator(.visible)

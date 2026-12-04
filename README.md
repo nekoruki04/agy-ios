@@ -47,15 +47,30 @@ iOS app (SwiftUI)
      shows a code, you paste it into the AGY UI.
 5. **Gemini API key** (optional, Settings): stored in the iOS Keychain, passed as `GEMINI_API_KEY` and
    `modelProvider: "gemini"` in agy's settings. Third-party notes say `--hub` may ignore API-key mode — untested.
-6. Menu: **three-finger swipe down** or **two-finger long-press** → Terminal, Linux/agy log, Restart agy,
-   Sign in with a code, Settings (Reinstall/update agy, language, image). The ⋯ button is optional.
+6. Menu: **three-finger swipe down** or **two-finger long-press** → Terminal, Linux/agy log,
+   Open in Files, Import files…, Restart agy, Sign in with a code, Settings. The ⋯ button is optional.
+7. **Files.** The Linux workspace (`/root/workspace`, also agy's working directory when the hub
+   starts) is mounted from `Documents/workspace` via virtio-fs, so it appears in the iOS Files app
+   as **On My iPhone → Antigravity → workspace**. You can view, copy, and edit files there; they
+   survive reinstalling the Linux image. Other app data stays out of `Documents/`.
 
 UI strings: English + Tiếng Việt (follows the device language or the Settings override).
 The Antigravity hub UI itself is Google's and uses its own languages.
 
-The hub is pinned edge-to-edge (`viewport-fit=cover`). Safe-area padding is applied to the
-hub's root container, not to `body`, and `html`/`body` are never `position: fixed` (that
-broke `position: fixed` popovers in DSH). Keyboard height follows `visualViewport`.
+The hub is pinned edge-to-edge (`viewport-fit=cover`). The hub frontend already applies
+`env(safe-area-inset-*)`; the app does not add a second layer of padding. `html`/`body` are never
+`position: fixed` (that broke `position: fixed` popovers in DSH).
+
+## Files / Tệp
+
+After the VM is ready, AGY shares `/root/workspace` with the Files app (same design as DSH:
+SwiptermKit virtio-fs → `Documents/workspace`). Open it from the menu (**Open in Files** /
+**Mở trong Tệp**) or Settings. **Import files…** / **Nhập tệp…** copies picked files and folders
+into the workspace. On first launch after an upgrade, any workspace that already lived in the
+Linux image is copied into the share (a backup stays at `/root/.workspace-ext4-backup`).
+
+Jailbreak packages still run agy inside the Linux VM (agy is a Linux glibc binary, so there is
+no native-on-iOS mode).
 
 ## Downloads / Tải về
 
