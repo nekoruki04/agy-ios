@@ -887,6 +887,39 @@
         }
       },
       "comment": ""
+    },
+    "Display": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiển thị"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Layout debug overlay": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lớp debug bố cục"
+          }
+        }
+      },
+      "comment": ""
+    },
+    "Shows window and visual-viewport sizes, safe-area insets and the hub's header and composer positions on top of the Antigravity screen, with red lines at the safe-area edges. Turn it on and send a screenshot if the layout looks wrong.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện kích thước cửa sổ và viewport, vùng an toàn (safe area) cùng vị trí thanh tiêu đề và ô nhập của Antigravity trên màn hình, kèm đường đỏ ở mép vùng an toàn. Bật lên và gửi ảnh chụp màn hình nếu bố cục vẫn lệch."
+          }
+        }
+      },
+      "comment": ""
     }
   },
   "version": "1.0"

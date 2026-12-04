@@ -3,9 +3,13 @@ import WebKit
 
 /// Shared WKWebView setup so the Antigravity hub UI (and the terminal) feel like a native app:
 /// edge-to-edge, viewport-fit=cover, no bounce/zoom, theme-colored chrome.
-/// Safe-area padding is applied to the hub's root container, never to `body`, and
-/// `html`/`body` are never position:fixed or transformed (that made position:fixed
-/// popovers jump to the corners in DSH).
+///
+/// The hub frontend already insets itself with `env(safe-area-inset-*)` (mobile title bar,
+/// composer, bottom sheets) and sizes itself from `visualViewport` when the keyboard is up, so
+/// we add NO safe-area padding or height rules of our own. An earlier build padded the hub root
+/// by the same insets, which counted the top inset twice (empty band under the status bar) and
+/// pushed the composer under the home indicator. `html`/`body` are also never position:fixed or
+/// transformed (that made position:fixed popovers jump to the corners in DSH).
 enum WebViewChrome {
     /// Fallback canvas while the hub paints (light / a near-black used by the desktop app).
     static let lightBackground = UIColor.white
@@ -69,13 +73,22 @@ enum WebViewChrome {
         }
     }
 
-    static func userScript(localeJSON: String) -> WKUserScript {
-        WKUserScript(source: source(localeJSON: localeJSON), injectionTime: .atDocumentStart, forMainFrameOnly: false)
+    /// UserDefaults key for the Settings toggle that shows the layout debug overlay.
+    static let debugOverlayKey = "debugOverlay"
+
+    static var debugOverlayEnabled: Bool {
+        UserDefaults.standard.bool(forKey: debugOverlayKey)
     }
 
-    /// JavaScript and CSS injected before any page script. `localeJSON` is a JSON object
+    static func userScript(localeJSON: String, debug: Bool = debugOverlayEnabled) -> WKUserScript {
+        WKUserScript(source: source(localeJSON: localeJSON, debug: debug), injectionTime: .atDocumentStart, forMainFrameOnly: true)
+    }
+
+    /// JavaScript injected before any page script. `localeJSON` is a JSON object
     /// `{ "languages": [...], "preference": "vi"|null }` for the official `__DSH_LOCALE__` bridge.
-    static func source(localeJSON: String) -> String {
+    /// `debug` turns the layout overlay on at load; Settings can flip it later through
+    /// `window.__agyDebug(true|false)`.
+    static func source(localeJSON: String, debug: Bool) -> String {
         // localeJSON is produced with JSONSerialization (safe to embed in a <script>).
         """
         (function () {
@@ -92,7 +105,12 @@ enum WebViewChrome {
             }
           };
 
+          // Compatibility marker (WebPopupController looks for this id to avoid double injection).
+          var AGY_STYLE_ID = 'agy-ios-chrome';
+
           function ensureViewport() {
+            // Same content the hub ships (viewport-fit=cover is what makes env(safe-area-inset-*)
+            // non-zero) plus no user scaling.
             var content = 'width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content';
             var metas = document.querySelectorAll('meta[name="viewport"]');
             if (metas.length === 0) {
@@ -105,124 +123,44 @@ enum WebViewChrome {
             }
           }
 
-          function findAppRoot() {
-            var marked = document.querySelector('[data-agy-ios-root]');
-            if (marked) return marked;
-            var ids = ['root', 'app', '__next', '__nuxt', 'hub', 'hub-root', 'workspace', 'workbench', 'main'];
-            for (var i = 0; i < ids.length; i++) {
-              var el = document.getElementById(ids[i]);
-              if (el && el.parentElement === document.body) return el;
-            }
-            if (!document.body) return null;
-            var best = null, bestArea = 0;
-            var kids = document.body.children;
-            for (var i = 0; i < kids.length; i++) {
-              var node = kids[i];
-              var tag = node.tagName;
-              if (!tag) continue;
-              if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'LINK' || tag === 'META' || tag === 'NOSCRIPT' || tag === 'TEMPLATE') continue;
-              if (node.id === 'agy-ios-chrome') continue;
-              var vis = window.getComputedStyle(node);
-              if (vis.display === 'none' || vis.visibility === 'hidden') continue;
-              var r = node.getBoundingClientRect();
-              var w = r.width || node.offsetWidth || 0;
-              var h = r.height || node.offsetHeight || 0;
-              var area = w * h;
-              if (area < 1) continue;
-              if (area > bestArea) { bestArea = area; best = node; }
-            }
-            return best;
-          }
-
-          function markAppRoot() {
-            var el = findAppRoot();
-            if (!el) return;
-            if (!el.hasAttribute('data-agy-ios-root')) el.setAttribute('data-agy-ios-root', '');
-          }
-
+          // Deliberately NO safe-area padding and NO height/position rules here: the hub already
+          // handles the status bar/home indicator (env(safe-area-inset-top/bottom)) and the keyboard
+          // (visualViewport). Anything we add on top is counted twice. (Landscape: the hub ignores the
+          // left/right insets and its desktop layout has a minimum width, so padding it there would
+          // overflow; we leave it exactly as the hub lays itself out.)
           function ensureStyle() {
-            var style = document.getElementById('agy-ios-chrome');
+            var style = document.getElementById(AGY_STYLE_ID);
             if (!style) {
               style = document.createElement('style');
-              style.id = 'agy-ios-chrome';
+              style.id = AGY_STYLE_ID;
               (document.head || document.documentElement).appendChild(style);
             }
             style.textContent = `
               html, body {
-                margin: 0 !important;
-                width: 100% !important;
-                min-width: 100% !important;
-                height: 100% !important;
-                min-height: 100dvh !important;
-                overflow: hidden !important;
-                overscroll-behavior: none !important;
+                overscroll-behavior: none;
                 -webkit-text-size-adjust: 100%;
                 -webkit-tap-highlight-color: transparent;
                 touch-action: manipulation;
-                position: static !important;
-                transform: none !important;
-                filter: none !important;
-                contain: none !important;
-              }
-              html {
-                background-color: var(--agy-boot-bg, Canvas);
-              }
-              /* Pad the app shell, not body. In-flow headers/toolbars/inputs
-                 clear the notch and home indicator. Never create a containing
-                 block on html/body: menus and dialogs use position:fixed
-                 against the layout viewport. */
-              [data-agy-ios-root] {
-                box-sizing: border-box !important;
-                height: 100% !important;
-                max-height: 100% !important;
-                min-height: 100% !important;
-                overflow: hidden !important;
-                padding-top: env(safe-area-inset-top, 0px) !important;
-                padding-right: env(safe-area-inset-right, 0px) !important;
-                padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--agy-ios-keyboard-inset, 0px)) !important;
-                padding-left: env(safe-area-inset-left, 0px) !important;
               }
               input, textarea, select, [contenteditable], [contenteditable="true"],
               pre, code, kbd, samp, .monaco-editor, .cm-editor, [class*="cm-"], [data-language] {
-                -webkit-user-select: text !important;
-                user-select: text !important;
+                -webkit-user-select: text;
+                user-select: text;
                 -webkit-touch-callout: default;
               }
               input, textarea, select {
-                font-size: max(16px, 1em) !important;
+                font-size: max(16px, 1em);
               }
             `;
           }
 
-          function applyVisualViewport() {
-            var vv = window.visualViewport;
-            var height = vv ? vv.height : window.innerHeight;
-            var offsetTop = vv ? vv.offsetTop : 0;
-            var keyboard = Math.max(0, (window.innerHeight || height) - height - offsetTop);
-            var root = document.documentElement;
-            // Only publish metrics. Never position/transform/resize html or body:
-            // menus and dialogs use position:fixed (and CSS anchor()) against
-            // the layout viewport, which breaks if the document element is fixed.
-            root.style.setProperty('--agy-ios-vh', height + 'px');
-            root.style.setProperty('--agy-ios-keyboard-inset', keyboard + 'px');
-            root.style.removeProperty('position');
-            root.style.removeProperty('top');
-            root.style.removeProperty('left');
-            root.style.removeProperty('right');
-            root.style.removeProperty('width');
-            root.style.removeProperty('height');
-            root.style.removeProperty('transform');
-            if (document.body) {
-              document.body.style.removeProperty('position');
-              document.body.style.removeProperty('height');
-              document.body.style.removeProperty('max-height');
-              document.body.style.removeProperty('transform');
-            }
-            markAppRoot();
-            if (typeof window.scrollTo === 'function') window.scrollTo(0, 0);
+          // The page itself never scrolls (the scroll view is disabled natively); if WebKit scrolls
+          // the layout viewport to reveal a focused field, snap it back.
+          function resetScroll() {
+            if ((window.scrollX || window.scrollY) && typeof window.scrollTo === 'function') window.scrollTo(0, 0);
           }
 
-                    function reportTheme() {
+          function reportTheme() {
             try {
               var body = document.body;
               if (!body) return;
@@ -249,9 +187,6 @@ enum WebViewChrome {
           }
 
           function blockZoomGesture(event) {
-            if (event.touches && event.touches.length > 1) {
-              // Allow 2/3 finger shortcuts used by the native shell; only pinch/gesture events are cancelled here.
-            }
             event.preventDefault();
           }
 
@@ -261,45 +196,114 @@ enum WebViewChrome {
             });
           }
 
+          // ---- Layout debug overlay (Settings > "Layout debug overlay") -------------------
+          var dbg = { on: false, box: null, topLine: null, bottomLine: null, probe: null, timer: 0 };
+
+          function rectText(label, el) {
+            if (!el) return label + ': -';
+            var r = el.getBoundingClientRect();
+            return label + ': y ' + Math.round(r.top) + '..' + Math.round(r.bottom) + '  h ' + Math.round(r.height);
+          }
+
+          function dbgRefresh() {
+            if (!dbg.on || !dbg.box) return;
+            var vv = window.visualViewport;
+            var cs = dbg.probe ? getComputedStyle(dbg.probe) : null;
+            var env = cs ? [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft].map(function (v) { return parseFloat(v) || 0; }) : [0, 0, 0, 0];
+            var dvh = dbg.probe ? dbg.probe.offsetHeight : 0; // probe is height:100dvh, border-box
+            var root = document.getElementById('root') || document.body;
+            var bar = document.querySelector('[data-testid="mobile-title-bar"]');
+            var fields = document.querySelectorAll('textarea, [contenteditable="true"]');
+            var field = fields.length ? fields[fields.length - 1] : null;
+            var lines = [
+              'AGY layout debug',
+              'inner ' + window.innerWidth + 'x' + window.innerHeight + '  dpr ' + window.devicePixelRatio,
+              'visualViewport ' + (vv ? Math.round(vv.width * 10) / 10 + 'x' + Math.round(vv.height * 10) / 10 + '  top ' + Math.round(vv.offsetTop) + '  scale ' + vv.scale : 'n/a'),
+              'docEl client ' + document.documentElement.clientWidth + 'x' + document.documentElement.clientHeight,
+              'screen ' + screen.width + 'x' + screen.height,
+              'env top ' + env[0] + '  right ' + env[1] + '  bottom ' + env[2] + '  left ' + env[3],
+              '100dvh ' + dvh + '   scroll ' + window.scrollX + ',' + window.scrollY,
+              rectText('#root', root),
+              rectText('title bar', bar),
+              rectText('composer', field),
+              'keyboard ' + (vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0)
+            ];
+            dbg.box.textContent = lines.join('\\n');
+            dbg.topLine.style.top = env[0] + 'px';
+            dbg.bottomLine.style.bottom = env[2] + 'px';
+          }
+
+          function dbgCreate() {
+            if (dbg.box || !document.documentElement) return;
+            var host = document.createElement('div');
+            host.id = 'agy-ios-debug';
+            host.style.cssText = 'position:fixed;inset:0;z-index:2147483647;pointer-events:none;';
+            dbg.probe = document.createElement('div');
+            dbg.probe.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:100dvh;visibility:hidden;pointer-events:none;'
+              + 'box-sizing:border-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);';
+            dbg.topLine = document.createElement('div');
+            dbg.topLine.style.cssText = 'position:fixed;left:0;right:0;height:0;border-top:1px dashed #ff3b30;';
+            dbg.bottomLine = document.createElement('div');
+            dbg.bottomLine.style.cssText = 'position:fixed;left:0;right:0;height:0;border-top:1px dashed #ff3b30;';
+            dbg.box = document.createElement('pre');
+            dbg.box.style.cssText = 'position:fixed;left:6px;top:50%;transform:translateY(-50%);margin:0;padding:8px 10px;'
+              + 'background:rgba(0,0,0,.78);color:#7CFC7C;font:11px/1.35 ui-monospace,Menlo,monospace;border-radius:8px;'
+              + 'border:1px solid rgba(255,255,255,.25);white-space:pre;max-width:96vw;';
+            host.appendChild(dbg.probe);
+            host.appendChild(dbg.topLine);
+            host.appendChild(dbg.bottomLine);
+            host.appendChild(dbg.box);
+            document.documentElement.appendChild(host);
+          }
+
+          function dbgSet(on) {
+            dbg.on = !!on;
+            var host = document.getElementById('agy-ios-debug');
+            if (dbg.on) {
+              dbgCreate();
+              if (host) host.style.display = 'block';
+              if (!dbg.timer) dbg.timer = setInterval(dbgRefresh, 400);
+              dbgRefresh();
+            } else {
+              if (host) host.style.display = 'none';
+              if (dbg.timer) { clearInterval(dbg.timer); dbg.timer = 0; }
+            }
+          }
+          window.__agyDebug = dbgSet;
+
           ensureViewport();
           ensureStyle();
-          markAppRoot();
-          applyVisualViewport();
           installZoomBlock();
 
           document.addEventListener('DOMContentLoaded', function () {
             ensureViewport();
             ensureStyle();
-            markAppRoot();
-            applyVisualViewport();
             reportTheme();
+            if (dbg.on) dbgSet(true);
           });
           window.addEventListener('load', function () {
-            applyVisualViewport();
+            resetScroll();
             reportTheme();
           });
-          window.addEventListener('resize', applyVisualViewport);
+          window.addEventListener('resize', function () { resetScroll(); dbgRefresh(); });
           window.addEventListener('orientationchange', function () {
-            setTimeout(applyVisualViewport, 50);
-            setTimeout(applyVisualViewport, 300);
+            setTimeout(function () { resetScroll(); dbgRefresh(); }, 50);
+            setTimeout(function () { resetScroll(); dbgRefresh(); }, 300);
           });
           if (window.visualViewport) {
-            window.visualViewport.addEventListener('resize', applyVisualViewport);
-            window.visualViewport.addEventListener('scroll', applyVisualViewport);
+            window.visualViewport.addEventListener('resize', function () { resetScroll(); dbgRefresh(); });
+            window.visualViewport.addEventListener('scroll', function () { resetScroll(); dbgRefresh(); });
           }
           if (window.matchMedia) {
             try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', reportTheme); } catch (e) {}
           }
-          var themeObserver = new MutationObserver(function () {
-            markAppRoot();
-            reportTheme();
-          });
+          var themeObserver = new MutationObserver(reportTheme);
           function watchTheme() {
             if (document.body) {
               themeObserver.observe(document.body, { attributes: true, childList: true, subtree: false, attributeFilter: ['data-ds-dark-theme', 'style', 'class', 'data-theme'] });
               themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-ds-theme-source', 'style', 'class', 'data-theme'] });
-              markAppRoot();
               reportTheme();
+              if (\(debug ? "true" : "false")) dbgSet(true);
             } else {
               setTimeout(watchTheme, 50);
             }

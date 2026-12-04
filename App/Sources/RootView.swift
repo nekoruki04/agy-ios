@@ -350,6 +350,7 @@ struct SettingsScreen: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("rootfsURL") private var rootfsURL = ""
     @AppStorage("codeSignIn") private var codeSignIn = false
+    @AppStorage("debugOverlay") private var debugOverlay = false
     @State private var apiKey = AgySettings.geminiAPIKey ?? ""
     @State private var confirmReset = false
 
@@ -369,6 +370,12 @@ struct SettingsScreen: View {
                 Section("Menu") {
                     Toggle("Show ⋯ button", isOn: $language.showOverflowButton)
                     Text("The button is hidden by default. Swipe down with three fingers, or press and hold with two fingers, to open the menu.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                Section("Display") {
+                    Toggle("Layout debug overlay", isOn: $debugOverlay)
+                    Text("Shows window and visual-viewport sizes, safe-area insets and the hub's header and composer positions on top of the Antigravity screen, with red lines at the safe-area edges. Turn it on and send a screenshot if the layout looks wrong.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }

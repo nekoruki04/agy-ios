@@ -5,8 +5,9 @@ import WebKit
 /// Hosts the unmodified Antigravity hub UI served by `agy --hub` in the Linux VM.
 /// Google sign-in pages never load here: they are handed to `AuthHandoff`
 /// (ASWebAuthenticationSession), because Google blocks OAuth in embedded web views.
-/// The web view is pinned to the screen edges (not the safe area); safe-area
-/// padding and keyboard sizing are applied inside the page.
+/// The web view is pinned to the screen edges (not the safe area) so `viewport-fit=cover`
+/// reports the real insets; the hub itself pads for them (env(safe-area-inset-*)) and sizes
+/// for the keyboard via visualViewport. We add no padding of our own (it was counted twice).
 struct WebAppView: UIViewControllerRepresentable {
     let url: URL
     var onAppMenu: () -> Void
@@ -92,6 +93,27 @@ final class WebAppController: UIViewController, WKNavigationDelegate, WKUIDelega
         WebViewChrome.configure(webView, zoomLock: zoomLock)
         installMenuGestures(on: webView)
         installMenuGestures(on: view)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(applyDebugOverlaySetting),
+            name: UserDefaults.didChangeNotification, object: nil
+        )
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    private var lastDebugOverlay = WebViewChrome.debugOverlayEnabled
+
+    /// Settings > "Layout debug overlay" flips the on-page overlay without reloading the hub.
+    @objc private func applyDebugOverlaySetting() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            let on = WebViewChrome.debugOverlayEnabled
+            guard on != self.lastDebugOverlay else { return }
+            self.lastDebugOverlay = on
+            self.webView.evaluateJavaScript("window.__agyDebug && window.__agyDebug(\(on ? "true" : "false"));", completionHandler: nil)
+        }
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -464,7 +486,7 @@ final class WebPopupController: UIViewController, WKNavigationDelegate, WKUIDele
         self.isDark = isDark
         // Reuse the configuration WebKit created for the new window (cookies, process).
         if !configuration.userContentController.userScripts.contains(where: { $0.source.contains("agy-ios-chrome") }) {
-            configuration.userContentController.addUserScript(WebViewChrome.userScript(localeJSON: WebAppController.encodeLocale(localeBootstrap)))
+            configuration.userContentController.addUserScript(WebViewChrome.userScript(localeJSON: WebAppController.encodeLocale(localeBootstrap), debug: false))
         }
         webView = WKWebView(frame: .zero, configuration: configuration)
         super.init(nibName: nil, bundle: nil)

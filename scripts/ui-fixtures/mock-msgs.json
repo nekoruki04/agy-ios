@@ -1,0 +1,2 @@
+{"HasAuthToken":[{"hasToken":true}],"GetAuthStatus":[{"authResult":{"hasValidAuth":true}}],
+ "GetLocalUserInfo":[{"username":"tom","homeDirUri":"file:///home/tom"}]}
