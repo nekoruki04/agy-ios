@@ -1,0 +1,118 @@
+name: iOS
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["rootfs/**", "**.md", ".github/workflows/rootfs.yml"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build IPA / TIPA
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.6.app 2>/dev/null || sudo xcode-select -s /Applications/Xcode.app
+          xcodebuild -version
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Cache Swift packages
+        uses: actions/cache@v4
+        with:
+          path: build/SourcePackages
+          key: spm-${{ hashFiles('project.yml') }}
+
+      - name: Resolve packages
+        run: xcodebuild -resolvePackageDependencies -project DSH.xcodeproj -scheme DSH -clonedSourcePackagesDirPath build/SourcePackages
+
+      - name: Archive (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project DSH.xcodeproj -scheme DSH -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/DSH.xcarchive \
+            -clonedSourcePackagesDirPath build/SourcePackages \
+            -skipMacroValidation -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            | tee build/xcodebuild.log | grep -E "error:|warning: .*SwiptermKit|\*\* ARCHIVE" || true
+          test -d build/DSH.xcarchive/Products/Applications/DSH.app
+
+      - name: Show errors
+        if: failure()
+        run: grep -n -B2 -A6 "error:" build/xcodebuild.log | head -300 || tail -200 build/xcodebuild.log
+
+      - name: Package
+        run: scripts/package-ios.sh build/DSH.xcarchive build/out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DSH-sideload-ipa
+          path: build/out/DSH.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DSH-trollstore-tipa
+          path: build/out/DSH.tipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DSH-jailbreak-app
+          path: |
+            build/out/DSH-jailbreak-app.tar.gz
+            build/out/version.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xcodebuild-log
+          path: build/xcodebuild.log
+
+  debs:
+    name: Jailbreak .deb (rootless + roothide, experimental)
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: DSH-jailbreak-app
+          path: in
+      - run: packaging/make-deb.sh in/DSH-jailbreak-app.tar.gz "$(cat in/version.txt)~${{ github.run_number }}" out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DSH-jailbreak-debs
+          path: out/*.deb
+
+  nightly:
+    name: Publish nightly release
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: [build, debs]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          path: dl
+      - name: Update nightly prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh release view nightly >/dev/null 2>&1 || gh release create nightly --prerelease --title "Nightly" --notes "Automated build from main. Untested on real devices." --target main
+          gh release upload nightly --clobber dl/DSH-sideload-ipa/DSH.ipa dl/DSH-trollstore-tipa/DSH.tipa dl/DSH-jailbreak-debs/*.deb
+          gh release edit nightly --notes "Automated build of ${GITHUB_SHA::7} (run ${{ github.run_number }}). Untested on real devices. Linux image: see the rootfs-latest release."

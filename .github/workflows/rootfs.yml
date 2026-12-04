@@ -1,0 +1,36 @@
+name: Linux image
+
+on:
+  push:
+    branches: [main]
+    paths: ["rootfs/**", ".github/workflows/rootfs.yml"]
+  workflow_dispatch:
+    inputs:
+      dsh_version:
+        description: "@deepseek-ai/dsh version to install"
+        default: "0.2.2-rc.5"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rootfs
+  cancel-in-progress: false
+
+jobs:
+  rootfs:
+    name: Build Debian arm64 + Node + dsh
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build
+        run: sudo env DSH_VERSION="${{ inputs.dsh_version || '0.2.2-rc.5' }}" OUT="$PWD/out" rootfs/build.sh
+      - name: Publish to rootfs-latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh release view rootfs-latest >/dev/null 2>&1 || gh release create rootfs-latest --prerelease --title "Linux image (latest)" --notes "Debian arm64 + Node.js + DeepSeek Harness, downloaded by the app on first launch." --target main
+          gh release upload rootfs-latest --clobber out/dsh-rootfs-arm64.tar.gz out/dsh-rootfs-arm64.tar.gz.sha256 out/dsh-rootfs-arm64.release
+          gh release edit rootfs-latest --notes "$(printf 'Debian arm64 + Node.js + DeepSeek Harness, downloaded by the app on first launch.\n\n```\n%s\n```\nsha256: %s' "$(cat out/dsh-rootfs-arm64.release)" "$(cut -d' ' -f1 out/dsh-rootfs-arm64.tar.gz.sha256)")"

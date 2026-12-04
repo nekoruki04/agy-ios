@@ -1,0 +1,8 @@
+/DSH.xcodeproj/
+/build/
+/out/
+.DS_Store
+xcuserdata/
+*.ipa
+*.tipa
+*.deb

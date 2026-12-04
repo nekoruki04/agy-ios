@@ -1,0 +1,44 @@
+name: DSH
+options:
+  bundleIdPrefix: io.github.nekoruki04
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+packages:
+  SwiptermKit:
+    url: https://github.com/swipt-automation/SwiptermKit
+    exactVersion: 0.2.2026120303
+targets:
+  DSH:
+    type: application
+    platform: iOS
+    sources:
+      - path: App/Sources
+      - path: App/Assets.xcassets
+      - path: App/Resources/terminal
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_NAME: DSH
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.nekoruki04.dsh
+        INFOPLIST_FILE: App/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: App/Entitlements/App.entitlements
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        MARKETING_VERSION: 0.1.0
+        CURRENT_PROJECT_VERSION: 1
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        DEAD_CODE_STRIPPING: YES
+        CODE_SIGN_STYLE: Manual
+        DEVELOPMENT_TEAM: ""
+        CODE_SIGN_IDENTITY: ""
+    dependencies:
+      - package: SwiptermKit
+        product: SwiptermKit
+      - package: SwiptermKit
+        product: SwiptermKernel
+    scheme: {}
