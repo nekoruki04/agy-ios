@@ -27,7 +27,10 @@ struct TerminalScreen: View {
                 }
         }
         .navigationViewStyle(.stack)
-        .onAppear { session.model = model }
+        .onAppear {
+            session.model = model
+            session.startIfPossible()
+        }
         .onDisappear { session.close() }
     }
 }
@@ -41,13 +44,14 @@ final class TerminalSession: NSObject, ObservableObject, WKScriptMessageHandler 
     private var starting = false
     private var closed = false
     private var pendingSize: LinuxTerminal.Size?
+    private var pageReadySize: LinuxTerminal.Size?
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
         switch type {
         case "ready":
-            let size = Self.size(from: body)
-            start(size: size)
+            pageReadySize = Self.size(from: body)
+            startIfPossible()
         case "resize":
             let size = Self.size(from: body)
             if let terminal {
@@ -86,12 +90,14 @@ final class TerminalSession: NSObject, ObservableObject, WKScriptMessageHandler 
         }
     }
 
-    private func start(size: LinuxTerminal.Size) {
+    /// Starts the shell once both the xterm page has reported its size and the model is attached.
+    func startIfPossible() {
+        guard let size = pageReadySize, let model else { return }
+        start(size: size, model: model)
+    }
+
+    private func start(size: LinuxTerminal.Size, model: AppModel) {
         guard terminal == nil, !starting, !closed else { return }
-        guard let model else {
-            output(Data("Linux is not running yet.\r\n".utf8))
-            return
-        }
         starting = true
         Task {
             defer { starting = false }

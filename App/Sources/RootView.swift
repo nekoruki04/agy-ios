@@ -12,9 +12,7 @@ struct RootView: View {
             default:
                 SetupView()
             }
-            ControlMenu()
-                .padding(.top, 2)
-                .padding(.trailing, 8)
+            DraggableMenuButton()
         }
         .sheet(isPresented: $model.showTerminal) {
             TerminalScreen()
@@ -28,6 +26,29 @@ struct RootView: View {
             SettingsScreen()
                 .environmentObject(model)
         }
+    }
+}
+
+/// The floating menu button can be dragged anywhere so it never hides part of the web UI.
+struct DraggableMenuButton: View {
+    @AppStorage("menuOffsetX") private var storedX: Double = -8
+    @AppStorage("menuOffsetY") private var storedY: Double = 2
+    @GestureState private var drag: CGSize = .zero
+
+    var body: some View {
+        ControlMenu()
+            .opacity(0.85)
+            .offset(x: storedX + drag.width, y: storedY + drag.height)
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 8)
+                    .updating($drag) { value, state, _ in
+                        state = value.translation
+                    }
+                    .onEnded { value in
+                        storedX += value.translation.width
+                        storedY += value.translation.height
+                    }
+            )
     }
 }
 
