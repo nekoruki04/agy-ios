@@ -34,7 +34,7 @@ The [Nightly release](../../releases/tag/nightly) has these files:
 | `*_iphoneos-arm64.deb` | Jailbreak rootless (Dopamine 2/3), experimental |
 | `*_iphoneos-arm64e.deb` | Jailbreak roothide, experimental |
 
-The Linux image (~0.5–1 GB) lives in the [rootfs-latest release](../../releases/tag/rootfs-latest).
+The Linux image (~450 MB download, ~1.8 GB installed) lives in the [rootfs-latest release](../../releases/tag/rootfs-latest).
 
 ## Build
 

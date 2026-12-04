@@ -82,7 +82,7 @@ for _ in $(seq 1 150); do
   [ -n "$URL" ] && break
   sleep 1
 done
-cat "$WORK/smoke.log"
+sed -E 's/token=[A-Za-z0-9_-]+/token=REDACTED/g' "$WORK/smoke.log"
 [ -n "$URL" ] || { echo "dsh web did not print its URL" >&2; exit 1; }
 CODE=$(curl -s -o /dev/null -w '%{http_code}' "$URL")
 echo "GET (tokenized) -> $CODE"
